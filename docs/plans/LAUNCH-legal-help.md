@@ -120,3 +120,36 @@ Checked for RMV and WFA (2026-12-31): no card names Households, the join screen 
 Checked for CC-9 (2026-12-31): the chip and Security's reference are for the cat team only, so no line here.
 
 Checked for MCO (2026-12-31): the switch is only for a super admin and no card names Account, so no line here.
+
+## Status: drafted 2027-01-01 (branch `feat/r8-launch-texts`), not published
+
+| Part | State |
+|---|---|
+| Privacy Policy P1–P8 (and H22's two facts) | Written, English, Arabic and the draft: version 1.2 |
+| Terms T1, T2 | Written: version 1.1. One more line changed while reading them against the app: section 12 said "remove a member from a home", and Remove now takes someone out of Commons. **Needs Zeeshan's yes** |
+| Help H1–H22 | Written where a page needed it. No change needed: H4, H8 to H13 (no step was untrue), H18, H20 |
+| The 21 card lines | In `frm.js` and `JC_INTRO`; Community 1 and 2 left out where homes are switched off |
+| Tests | Updated; only the parts that need no browser have run |
+
+**Before it is published**
+
+1. **The date.** `PUBLISH DATE` / `تاريخ النشر` stands in both pages and both drafts (`commons/legal/content-*.js`, `docs/legal/*-draft.md`). `leg-pages.spec.js` stays red until the real date is in, on purpose.
+2. **The mail app's own Unsubscribe.** Not written in Help: it waits for the live proof (DIG-d). When it is proved, add one line to Notifications → Email Digest, EN and AR, and lift the check in `hlp-help.spec.js` ("DIG: Help says how…").
+3. **The injured-cat page in Jubail's Protocols**, before residents see the Cats card.
+4. **Every Help page looked at** in light and dark, EN and AR (above), and in the app.
+
+**What the consent step needs** (not done here)
+
+- A new `JC_CNS_VERSION` in `commons/assets/api.js` (today `2026-12-23`): the new "Last updated" date.
+- One migration that adds rows to `jc_legal_versions` for **both** kinds, `join` and `home_location`, with that version and a `published` date a few days later (a UTC date: it changes at 04:00 in Abu Dhabi). Rehearsed on the copy, with a test slice like `s72_b5_consent_bump`.
+- Order: the migration first, then the app, and the app live before the `published` date.
+- Rollback: set `published` to 9999-12-31.
+- The version strings in `cns-consent.spec.js`.
+- **Notice:** the Terms (section 17) promise 14 days' notice in the app for a change that matters, and the Policy (section 12) notice before a new company handles data. Mailtrap already sends the account emails. Done before residents are invited, only testers are affected.
+
+**Left out, and why**
+
+- Help: the mail app's Unsubscribe (above); App Health's digest rows (for the person who runs Commons only); what the vet form asks for next (the form says it itself).
+- Policy: a daily total of 1 could point to someone who knows who was notified (too fine for the page; the policy doesn't say "anonymous"); Mailtrap may scan an email it flags for abuse (its own terms).
+
+**Mailtrap, read 2027-01-01** (its terms, privacy policy and DPA, in effect since 26 November 2026): emails and logs are deleted within 30 days at most (3 on our plan), server logs within 30 days, backups up to 90 days after that.

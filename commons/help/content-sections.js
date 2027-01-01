@@ -9,6 +9,7 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "Open Events to see what is planned.",
             "Tap an event to see who is taking part.",
+            "An event your home has joined is marked {{ev_home_in}}.",
             "An event marked coming soon is still being planned: sign-ups open later.",
             "{{evl_kinds}} lists the kinds of events that can be run here.",
             ["Tap a kind, or {{fbr_reason_event_request}}, to ask for one.", [
@@ -88,6 +89,7 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "افتح الفعاليات لترى ما هو مخطّط له.",
             "اضغط فعالية لترى من يشارك فيها.",
+            "الفعالية التي انضم إليها منزلك عليها علامة {{ev_home_in}}.",
             "الفعالية المكتوب عليها قريباً ما زالت قيد التخطيط: سيُفتح التسجيل لاحقاً.",
             "تعرض {{evl_kinds}} أنواع الفعاليات التي يمكن تنظيمها هنا.",
             ["اضغط نوعاً، أو {{fbr_reason_event_request}}، لتطلب واحدة.", [
@@ -176,9 +178,9 @@ Object.assign(JC_HELP.text, {
         { id: "list-map", h: "List and Map", b: [
           ["ul", [
             ["{{bk_tab_list}} shows each place.", [
-              "Tap {{bk_see_times}} to book." ]],
+              "Tap {{bk_times}} to book." ]],
             ["{{bk_tab_map}} shows the same places on the map.", [
-              "Tap a pin for its times or directions." ]] ]] ] },
+              "Tap a pin, then {{bk_see_times}}, or get directions." ]] ]] ] },
         { id: "book", h: "Book a time", b: [
           ["ul", [
             "Pick a day at the top.",
@@ -187,6 +189,7 @@ Object.assign(JC_HELP.text, {
               "{{bk_st_mine}}: your own bookings.",
               "{{bk_st_booked}}: a neighbour's.",
               "{{bk_st_blocked}}: times you can't book." ]],
+            "Today's times that are over are folded under {{bk_early}}.",
             "All times are community time." ]] ] },
         { id: "my-bookings", h: "{{bk_tab_mine}}", b: [
           ["ul", [
@@ -206,6 +209,7 @@ Object.assign(JC_HELP.text, {
         { id: "official", h: "Official bookings come first", b: [
           ["note", "Commons handles neighbour bookings until community management launches its own app. It's separate from booking by phone with community management, and their bookings always come first."],
           ["ul", [
+            "Tap {{bk_why}} on the notice in Bookings to read this there.",
             "If organizers block your time, {{bk_tab_mine}} says why." ]] ] },
         { id: "organizers", h: "For organizers", b: [
           "Bookings admins set up and publish places in Organizer Tools → {{adm_tab_courts}}:",
@@ -236,9 +240,9 @@ Object.assign(JC_HELP.text, {
         { id: "list-map", h: "القائمة والخريطة", b: [
           ["ul", [
             ["يعرض {{bk_tab_list}} كل مكان.", [
-              "اضغط {{bk_see_times}} للحجز." ]],
+              "اضغط {{bk_times}} للحجز." ]],
             ["يعرض {{bk_tab_map}} الأماكن نفسها على الخريطة.", [
-              "اضغط دبوساً لترى أوقاته أو الاتجاهات." ]] ]] ] },
+              "اضغط دبوساً، ثم {{bk_see_times}}، أو اعرض الاتجاهات." ]] ]] ] },
         { id: "book", h: "احجز وقتاً", b: [
           ["ul", [
             "اختر يوماً في الأعلى.",
@@ -247,6 +251,7 @@ Object.assign(JC_HELP.text, {
               "{{bk_st_mine}}: حجوزاتك.",
               "{{bk_st_booked}}: حجز جار.",
               "{{bk_st_blocked}}: أوقات لا يمكنك حجزها." ]],
+            "أوقات اليوم التي انتهت مطوية تحت {{bk_early}}.",
             "كل الأوقات بتوقيت المجتمع." ]] ] },
         { id: "my-bookings", h: "{{bk_tab_mine}}", b: [
           ["ul", [
@@ -266,6 +271,7 @@ Object.assign(JC_HELP.text, {
         { id: "official", h: "الحجوزات الرسمية أولاً", b: [
           ["note", "يدير كومنز حجوزات الجيران إلى أن تطلق إدارة المجتمع تطبيقها الخاص. وهو منفصل عن الحجز هاتفيًا مع إدارة المجتمع، وحجوزاتها تأتي دائمًا أولًا."],
           ["ul", [
+            "اضغط {{bk_why}} في التنبيه داخل الحجوزات لتقرأ ذلك هناك.",
             "إذا حجب المنظّمون وقتك فسيذكر {{bk_tab_mine}} السبب." ]] ] },
         { id: "organizers", h: "للمنظّمين", b: [
           "يجهّز مشرفو الحجوزات الأماكن وينشرونها في أدوات المنظّم ← {{adm_tab_courts}}:",
@@ -430,11 +436,20 @@ Object.assign(JC_HELP.text, {
             "{{ca_rp_mine}} shows your reports and whether each is still waiting for the coordinators or closed.",
             "{{ca_rp_num_remove}} deletes the number you gave.",
             "{{ca_rp_photo_remove}} withdraws your photo." ]] ] },
+        { id: "protocols", h: "{{ca_tab_protocols}}", b: [
+          "Pages the Cats coordinators write about what to do.",
+          ["ul", [
+            "Open the {{ca_tab_protocols}} tab and tap a page.",
+            ["When you report a stray, tap {{ca_pr_open}} at the top of the form.", [
+              "{{ca_pr_back_form}} takes you back to it.",
+              "The link shows once there is a page you can read." ]],
+            "Some pages are only for the Cats programme. Residents don't see those." ]] ] },
         { id: "volunteers", h: "For volunteers", b: [
           ["ul", [
             "Volunteers log feeding visits ({{ca_l_add_visit}}) and sightings on the Cats page.",
             "Volunteers see other volunteers' names only.",
             "Volunteers have no Organizer Tools.",
+            "On a cat's page, volunteers and coordinators also see the {{ca_team_note}} and the {{ca_tnvr_history}}. On a station, they see {{ca_sec}}.",
             ["Commons can notify you: {{wp_kind_cat_report}}, {{wp_kind_cat_incident}}, {{wp_kind_cat_vet_due}}. See [[notifications#kinds]].", [
               "{{wp_kind_cat_vet_due}} covers the cats at the stations you are on. It opens the cat's page, with links to any others of yours that are due." ]],
             ["Want to help? On the {{ca_tab_cats}} tab, tap {{fbr_ca_volunteer}}.", [
@@ -444,15 +459,31 @@ Object.assign(JC_HELP.text, {
           "Coordinators run the programme on the Cats page:",
           ["ul", [
             "The areas ({{ca_tab_areas}}).",
-            "The feeding stations ({{ca_tab_stations}}).",
+            "The feeding stations, on the {{ca_tab_stations}} tab.",
             "The cat register ({{ca_tab_cats}}).",
             "Visits and the vet log.",
+            "The pages in {{ca_tab_protocols}}.",
             "Residents' reports ({{ca_tab_reports}})." ]],
           "{{ca_vd_h}}, at the top of {{ca_tab_cats}}:",
           ["ul", [
             "Every cat with a date in the vet log in the next 7 days, or overdue.",
             "A cat leaves the list when a later visit repeats the vaccine or the treatment.",
             "Commons can notify you a week before and on the day: {{wp_kind_cat_vet_due}}. See [[notifications#kinds]]." ]],
+          "Problems flagged on feeding visits, in {{ca_tab_log}} → {{ca_lk_problem}}:",
+          ["ul", [
+            "Dealt with? Tap {{ca_l_solve}}. It leaves the list.",
+            "{{ca_l_show_solved}} shows it again, and {{ca_l_unsolve}} puts it back.",
+            "Commons can notify coordinators and community admins: {{wp_kind_cat_problem}}. See [[notifications#kinds]]." ]],
+          "The cat's record:",
+          ["ul", [
+            ["A vet visit with sterilisation or microchip ticked updates the record of each cat on it.", [
+              "Hiding the visit puts the record back, unless someone has changed it since." ]],
+            "The number under {{ca_f_chip}} is seen only by coordinators and community admins." ]],
+          "Pages in {{ca_tab_protocols}} → {{ca_pr_edit}}:",
+          ["ul", [
+            "For each page, choose who can read it: {{ca_pr_who_all}} or {{ca_pr_who_prog}}.",
+            "A page you hide is seen only by coordinators.",
+            "Before you add someone's phone number, ask them. On a page for everyone, every neighbour sees it." ]],
           ["ul", [
             "Offers to volunteer: Organizer Tools → {{fbr_rq_title}}, linked at the top of {{ca_tab_areas}}.",
             "That is the only part of Organizer Tools coordinators see. See [[organizers#programmes]]." ]] ] }
@@ -481,11 +512,20 @@ Object.assign(JC_HELP.text, {
             "يعرض {{ca_rp_mine}} بلاغاتك وهل ما زال كل منها بانتظار المنسّقين أم أُغلق.",
             "يحذف {{ca_rp_num_remove}} الرقم الذي أعطيته.",
             "يسحب {{ca_rp_photo_remove}} صورتك." ]] ] },
+        { id: "protocols", h: "{{ca_tab_protocols}}", b: [
+          "صفحات يكتبها منسّقو القطط عمّا ينبغي فعله.",
+          ["ul", [
+            "افتح تبويب {{ca_tab_protocols}} واضغط صفحة.",
+            ["عند الإبلاغ عن قطة ضالّة، اضغط {{ca_pr_open}} في أعلى النموذج.", [
+              "يعيدك {{ca_pr_back_form}} إليه.",
+              "يظهر الرابط عندما تكون هناك صفحة يمكنك قراءتها." ]],
+            "بعض الصفحات لبرنامج القطط فقط، ولا يراها السكان." ]] ] },
         { id: "volunteers", h: "للمتطوعين", b: [
           ["ul", [
             "يسجّل المتطوعون زيارات الإطعام ({{ca_l_add_visit}}) والمشاهدات في صفحة القطط.",
             "لا يرى المتطوع إلا أسماء المتطوعين الآخرين.",
             "ليس للمتطوعين أدوات منظّم.",
+            "في صفحة القطة يرى المتطوعون والمنسّقون أيضاً {{ca_team_note}} و{{ca_tnvr_history}}. وفي نقطة الإطعام يرون {{ca_sec}}.",
             ["يمكن أن يرسل لك كومنز إشعاراً: {{wp_kind_cat_report}}، {{wp_kind_cat_incident}}، {{wp_kind_cat_vet_due}}. انظر [[notifications#kinds]].", [
               "يشمل {{wp_kind_cat_vet_due}} قطط المحطات المسندة إليك. ويفتح صفحة القطة، وفيها روابط لقططك الأخرى التي حان موعدها." ]],
             ["تودّ المساعدة؟ في تبويب {{ca_tab_cats}} اضغط {{fbr_ca_volunteer}}.", [
@@ -495,15 +535,31 @@ Object.assign(JC_HELP.text, {
           "يدير المنسّقون البرنامج في صفحة القطط:",
           ["ul", [
             "المناطق ({{ca_tab_areas}}).",
-            "نقاط الإطعام ({{ca_tab_stations}}).",
+            "نقاط الإطعام، في تبويب {{ca_tab_stations}}.",
             "سجل القطط ({{ca_tab_cats}}).",
             "الزيارات والسجل البيطري.",
+            "صفحات {{ca_tab_protocols}}.",
             "بلاغات السكان ({{ca_tab_reports}})." ]],
           "{{ca_vd_h}}، في أعلى {{ca_tab_cats}}:",
           ["ul", [
             "كل قطة لها موعد في السجل البيطري خلال 7 أيام، أو فات موعدها.",
             "تخرج القطة من القائمة عندما تكرر زيارة لاحقة اللقاح أو العلاج.",
             "يمكن أن يرسل لك كومنز إشعاراً قبل الموعد بأسبوع وفي اليوم نفسه: {{wp_kind_cat_vet_due}}. انظر [[notifications#kinds]]." ]],
+          "المشكلات المبلّغ عنها في زيارات الإطعام، في {{ca_tab_log}} ← {{ca_lk_problem}}:",
+          ["ul", [
+            "عالجتها؟ اضغط {{ca_l_solve}} فتخرج من القائمة.",
+            "يعرضها {{ca_l_show_solved}} مرة أخرى، ويعيدها {{ca_l_unsolve}} إلى القائمة.",
+            "يمكن أن يرسل كومنز إشعاراً إلى المنسّقين ومشرفي المجتمع: {{wp_kind_cat_problem}}. انظر [[notifications#kinds]]." ]],
+          "سجل القطة:",
+          ["ul", [
+            ["زيارة الطبيب البيطري المحدّد فيها التعقيم أو الشريحة تحدّث سجل كل قطة فيها.", [
+              "إخفاء الزيارة يعيد السجل كما كان، إلا إذا غيّره أحد بعدها." ]],
+            "الرقم تحت {{ca_f_chip}} لا يراه إلا المنسّقون ومشرفو المجتمع." ]],
+          "الصفحات في {{ca_tab_protocols}} ← {{ca_pr_edit}}:",
+          ["ul", [
+            "اختر لكل صفحة من يقرؤها: {{ca_pr_who_all}} أو {{ca_pr_who_prog}}.",
+            "الصفحة التي تخفيها لا يراها إلا المنسّقون.",
+            "قبل أن تضيف رقم هاتف شخص، استأذنه. ففي صفحة للجميع يراه كل الجيران." ]],
           ["ul", [
             "عروض التطوع: أدوات المنظّم ← {{fbr_rq_title}}، ورابطها في أعلى {{ca_tab_areas}}.",
             "وهذا الجزء الوحيد الذي يراه المنسّقون من أدوات المنظّم. انظر [[organizers#programmes]]." ]] ] }
@@ -515,18 +571,40 @@ Object.assign(JC_HELP.text, {
   "community": {
     en: {
       title: "The Community",
-      lede: "Find homes and read the Info pages.",
+      lede: "Find homes and places, and read the Info pages.",
       sections: [
         { id: "map", h: "{{cm_tab_map}}", b: [
           ["ul", [
-            "Every home that has joined Commons and set its pin.",
-            "Tap a pin for its number, its village, directions (walking, in Google Maps) and {{cm_parcel}}.",
-            "Only homes are shown, never who lives there." ]] ] },
+            "Every home that has joined Commons and set its pin, and places such as shops, parks and courts.",
+            "Tap a home's pin for its number, its village, directions (walking, in Google Maps) and {{cm_parcel}}.",
+            "You see which homes have joined, never who lives there.",
+            "Tap a place's pin for its status and directions. A court you can book also has {{cm_book}}.",
+            ["Too many pins? Use the buttons above the map.", [
+              "{{cm_show_homes}}, {{cm_show_places}} and {{cm_show_coming}} each show or hide their pins.",
+              "{{cm_filters}} picks the kinds of place, or {{cm_open_only}}. {{cm_reset}} brings them all back." ]],
+            "{{ev_labels}} explains the pins.",
+            "Some communities show places only. Then there is no {{cm_tab_homes}} tab and there are no home pins." ]] ] },
         { id: "homes", h: "{{cm_tab_homes}}", b: [
           ["ul", [
             "The same homes as a list.",
             "Search a number, pick a village and sort by {{ev_sort_number}}, {{sort_home}} or {{sort_here}}.",
             "A home that hasn't joined Commons isn't listed." ]] ] },
+        { id: "places", h: "{{cm_tab_places}}", b: [
+          "The same places as a list, with what each one's status means:",
+          ["ul", [
+            "{{cm_s_open}}: it is open.",
+            "{{cm_s_unconfirmed}}: nobody has confirmed it yet.",
+            "{{cm_s_coming}}: it is planned.",
+            "{{cm_s_closed_now}}: it is shut for a while." ]],
+          "Seen something different? You need a home on Commons to report it:",
+          ["ul", [
+            ["Tap {{cm_rp}}, choose what you saw, then tap {{cm_rp_send}}.", [
+              "For example {{cm_rp_open}}, {{cm_rp_temp_closed}} or {{cm_rp_details}}." ]],
+            "For {{cm_rp_pin}}, tap {{cm_rp_spot}} and move the map to the right spot.",
+            "A place with no pin has {{cm_rp_drop}}.",
+            "When two homes say the same, a place's status can change by itself. An organizer checks the rest.",
+            "Neighbours see how many homes said the same and when, never which home.",
+            "A home can send up to 20 reports in 24 hours." ]] ] },
         { id: "parcels", h: "A parcel for another home", b: [
           ["ul", [
             "Got a parcel meant for another home? Search its number in {{cm_tab_homes}}, or tap its pin on the {{cm_tab_map}}.",
@@ -556,24 +634,47 @@ Object.assign(JC_HELP.text, {
         { id: "organizers", h: "For organizers", b: [
           ["ul", [
             "Community admins write the Info pages in Organizer Tools → Community → {{adm_ci_title}}.",
-            "See [[organizers/community#info-pages]]." ]] ] }
+            "See [[organizers/community#info-pages]].",
+            "They also look after the places, in {{adm_pl_open}}: [[organizers/community#places]]." ]] ] }
       ],
       related: ["home", "organizers/community"]
     },
     ar: {
       title: "المجتمع",
-      lede: "اعثر على المنازل واقرأ صفحات المعلومات.",
+      lede: "اعثر على المنازل والأماكن واقرأ صفحات المعلومات.",
       sections: [
         { id: "map", h: "{{cm_tab_map}}", b: [
           ["ul", [
-            "كل منزل انضم إلى كومنز وحدّد دبوسه.",
-            "اضغط دبوساً لترى رقمه وقريته والاتجاهات (مشياً، في خرائط جوجل) وزر {{cm_parcel}}.",
-            "تُعرض المنازل فقط، ولا يُعرض من يسكن فيها أبداً." ]] ] },
+            "كل منزل انضم إلى كومنز وحدّد دبوسه، وأماكن مثل المتاجر والحدائق والملاعب.",
+            "اضغط دبوس منزل لترى رقمه وقريته والاتجاهات (مشياً، في خرائط جوجل) وزر {{cm_parcel}}.",
+            "ترى المنازل التي انضمت، ولا ترى أبداً من يسكن فيها.",
+            "اضغط دبوس مكان لترى حالته والاتجاهات. وللملعب الذي يمكن حجزه زر {{cm_book}} أيضاً.",
+            ["الدبابيس كثيرة؟ استخدم الأزرار فوق الخريطة.", [
+              "يُظهر كل من {{cm_show_homes}} و{{cm_show_places}} و{{cm_show_coming}} دبابيسه أو يخفيها.",
+              "تختار من {{cm_filters}} أنواع الأماكن أو {{cm_open_only}}. ويعيدها {{cm_reset}} كلها." ]],
+            "يشرح {{ev_labels}} الدبابيس.",
+            "تعرض بعض المجتمعات الأماكن فقط. وعندها لا يظهر تبويب {{cm_tab_homes}} ولا دبابيس المنازل." ]] ] },
         { id: "homes", h: "{{cm_tab_homes}}", b: [
           ["ul", [
             "تظهر هنا كقائمة البيوت نفسها التي على الخريطة.",
             "ابحث برقم، واختر قرية، ورتّب حسب {{ev_sort_number}} أو {{sort_home}} أو {{sort_here}}.",
             "المنزل الذي لم ينضم إلى كومنز غير مدرج." ]] ] },
+        { id: "places", h: "{{cm_tab_places}}", b: [
+          "الأماكن نفسها كقائمة، ومعنى حالة كل منها:",
+          ["ul", [
+            "{{cm_s_open}}: المكان يعمل.",
+            "{{cm_s_unconfirmed}}: لم يؤكده أحد بعد.",
+            "{{cm_s_coming}}: مخطّط له.",
+            "{{cm_s_closed_now}}: مغلق لفترة." ]],
+          "رأيت شيئاً مختلفاً؟ تحتاج إلى منزل في كومنز للإبلاغ:",
+          ["ul", [
+            ["اضغط {{cm_rp}}، واختر ما رأيته، ثم اضغط {{cm_rp_send}}.", [
+              "مثل {{cm_rp_open}} أو {{cm_rp_temp_closed}} أو {{cm_rp_details}}." ]],
+            "إذا اخترت {{cm_rp_pin}}، فاضغط {{cm_rp_spot}} وحرّك الخريطة إلى المكان الصحيح.",
+            "للمكان الذي لا دبوس له زر {{cm_rp_drop}}.",
+            "عندما يقول منزلان الشيء نفسه يمكن أن تتغير حالة المكان تلقائياً. ويراجع أحد المنظّمين الباقي.",
+            "يرى الجيران كم منزلاً قال الشيء نفسه ومتى، ولا يرون أبداً أي منزل.",
+            "يمكن للمنزل إرسال 20 بلاغاً على الأكثر خلال 24 ساعة." ]] ] },
         { id: "parcels", h: "طرد لمنزل آخر", b: [
           ["ul", [
             "وصلك طرد لمنزل آخر؟ ابحث عن رقمه في {{cm_tab_homes}}، أو اضغط دبوسه على {{cm_tab_map}}.",
@@ -603,7 +704,8 @@ Object.assign(JC_HELP.text, {
         { id: "organizers", h: "للمنظّمين", b: [
           ["ul", [
             "يكتب مشرفو المجتمع صفحات المعلومات في أدوات المنظّم ← المجتمع ← {{adm_ci_title}}.",
-            "انظر [[organizers/community#info-pages]]." ]] ] }
+            "انظر [[organizers/community#info-pages]].",
+            "ويعتنون أيضاً بالأماكن في {{adm_pl_open}}: [[organizers/community#places]]." ]] ] }
       ],
       related: ["home", "organizers/community"]
     }

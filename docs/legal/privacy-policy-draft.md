@@ -3,6 +3,9 @@ DRAFT 3, 2026-12-18 (Zeeshan's decisions of 2026-12-17 applied; retention rules 
 Version 1.1, 2026-12-23: FBR-b's feedback contact, request audiences and contact retention (§3, §5, §6, §8); B5, zgauba/commons#185. Not legal advice; no lawyer has reviewed it.
 Wording correction, 2026-12-25: §5, neighbours see pick-one and yes/no answers only (TAP). It describes sharing less, so no new consent version.
 Wording correction, 2026-12-28: §3, what stays on the device names the light or dark pick, and says what signing out really does (LGT-e). No new consent version.
+Version 1.2, DRAFT of 2027-01-01: lines P1 to P8 of docs/plans/LAUNCH-legal-help.md (Mailtrap, the email digest, place reports, notification
+totals, community cats, a member removed by an admin). PUBLISH DATE is filled in on the day it goes live. Mailtrap's own terms, privacy policy and
+data processing addendum (effective 26 November 2026) were read on 2027-01-01.
 Written against the live JubailCommons database and the app as of 2026-12-18, and the official English text of
 UAE Federal Decree-Law No. 45 of 2021 (uaelegislation.gov.ae, read 2026-12-17).
 [[GATE: …]]  = include only once the named feature is live.
@@ -14,7 +17,7 @@ Rule kept: present-tense facts, no promises about the future (CLAUDE.md, "PII on
 
 # Privacy Policy
 
-**Commons** (commons.ae) · Version 1.1 · Last updated: 28 December 2026
+**Commons** (commons.ae) · Version 1.2 · Last updated: PUBLISH DATE
 
 This policy applies from the date it is published.
 
@@ -40,8 +43,7 @@ Contact for anything in this policy: **privacy@commons.ae**
 - **Neighbours in your community see your home, not your name.** Your house number and pin are on the community map.
   Your name is seen by your household, the community's organizers and the people in a programme you join (for
   example Cats volunteers).
-- Some things are optional and only kept if you add them: a WhatsApp number on a listing, a report or a parcel alert, a photo, a
-  location on a sighting, notifications on your phone.
+- Some things are optional and only kept if you add them: a WhatsApp number on a listing, a report or a parcel alert, a photo, a location on a sighting, notifications on your phone, an email digest.
 - Your data is stored in **India** and handled by companies in the **United States** and elsewhere. See section 6.
 - At the date of this policy Commons shows no adverts, uses no advertising trackers and no outside analytics
   service, and does not sell personal data. If any of that is going to change, section 12 says how you will be told
@@ -110,6 +112,9 @@ in your community keeps nothing.
 |---|---|
 | A report you send about a stray or a missing cat: note, pin, optional photo, optional WhatsApp number | So the Cats coordinators can follow up |
 | If you are a Cats volunteer or coordinator: your role, your stations and what you log (feeding visits, sightings, vet visits, incidents), with your name as it was when you logged it | To run the feeding and care programme and keep its record |
+| If you are a Cats coordinator: the trap-neuter-return steps you recorded and the problems you marked as solved, and when | So the team knows who dealt with what |
+| About each cat: its record and its trap-neuter-return history, a note that only the cat team reads and, where the programme types one, its microchip number | To care for the cats and to recognise them. A chip can be registered to an owner elsewhere; Commons keeps no owner |
+| A contact number on a page under Protocols, if the programme put one there. Coordinators are asked to get a person's agreement before they add that person's number | So people know whom to call |
 
 ### Marketplace and Borrow
 
@@ -125,6 +130,12 @@ in your community keeps nothing.
 |---|---|
 | A parcel alert you send: your home, the home it is for, which account sent it, when, and your WhatsApp number if you add one | So that home knows where its parcel is, and to limit how many alerts a home can send |
 
+### The Community: reports on places
+
+| What | Why |
+|---|---|
+| A report you send on a place or a court: your home (not your account), what you chose, the date and, if you add them, a note or a suggested pin | So neighbours can see whether a place is open, a community admin can correct it, and each home counts once |
+
 ### Feedback
 
 | What | Why |
@@ -137,6 +148,22 @@ in your community keeps nothing.
 | What | Why |
 |---|---|
 | For each phone or browser you turn them on for: its push address, two encryption keys, the language and when it was last seen | To send you the notifications you chose. Up to 5 devices per account |
+| When you tap a notification, Commons adds one to a daily total for that kind of notification. The total doesn't record who tapped | To see whether notifications arrive and are useful |
+| A random code from a notification that was tapped, with its day | So one notification is not counted twice |
+
+### Email digest (optional)
+
+| What | Why |
+|---|---|
+| Your choices: Daily or Weekly, the language, the sections you left out and, for Weekly, your weekday | To send you the digest you asked for |
+| When you turned it on and when you confirmed your address, a fingerprint of that address (not a second copy of it) and, if the digest is paused, why | To send only to an address you have confirmed, and to stop when an email comes back, is reported as spam or your address changes |
+| While a code is waiting: the code in scrambled form, a fingerprint of the address it is for, your tries, when you asked and how it went | To check the code you type |
+| The times of code requests in the last 24 hours, under fingerprints of your account, your address and your home | To limit how many codes are sent |
+| A random code for the links under each email, and Resend's number for you as a reader | So those links work when you are signed out, and so your entry at Resend can be deleted |
+| When your last daily digest was made, and when your weekday was last dealt with | So a digest holds what is new and is not sent twice |
+| Of an email that came back or was reported as spam: its number at Resend and the date. If it was a code, also a fingerprint of the account that asked | To stop sending where it causes trouble |
+
+A digest can hold: titles and times of events, your home's bookings, the names of your own pets, the titles of your own listings and of things you borrow, the names and kinds of missing and found pets, and numbers, for example how many parcels wait for you. It never holds a neighbour's name, a home number, a phone number, a note, a message or a location.
 
 ### For You (Seen marks)
 
@@ -194,7 +221,7 @@ Under the UAE's data protection law we use your data on these bases:
 
 - **To provide the service you joined.** Most of section 3 is needed to run Commons for you under the
   [Terms of Use](terms-of-use-draft.md): your account, your home and its pin, sign-ups, bookings, listings, reports.
-- **Your consent**, for the optional things: notifications, a WhatsApp number, a photo, a location on a sighting. You
+- **Your consent**, for the optional things: notifications, the email digest, a WhatsApp number, a photo, a location on a sighting. You
   can withdraw it at any time by turning the thing off or removing it. That does not undo what was done before.
 - **Legal reasons**: to meet a duty under UAE law, or to bring or defend a legal claim.
 
@@ -212,9 +239,12 @@ marketing.
 | | Your listings, with your home and your WhatsApp number. Never your name |
 | | Your home, with directions to its pin where one is set and isn't in doubt, and your WhatsApp number if you added it, on a parcel alert you send: only the members of the home the parcel is for. Never your name |
 | | A cat photo you sent, if a coordinator makes it that cat's photo. Never with your name or home |
+| | How many homes said the same about a place, and when. Never which home |
 | **Your household** | Your name, your household's sign-ups, bookings, pets and reports about your pets |
 | **Organizers in your community** (volunteer neighbours with a role) | Your name, or your email with most of it hidden, and your home, where their role needs it. Events organizers see sign-ups, answers and pins for their events and can download that list. Courts admins see which home booked, private or not. Pets and Cats coordinators see reports sent to them, the reporter's home and, if given, the WhatsApp number. Cats volunteers see open reports without the home or number. Marketplace admins see who reported a listing. Community admins see the list of homes and who holds roles |
 | | Requests you send (a place, an event, an Info suggestion, an offer to help with Cats): Bookings admins, events organizers, community admins and Cats coordinators see the requests for their section, with your home. Only admins added by name see the contact you chose; someone who holds only the community code does not |
+| | Reports on places: community admins see what was reported, by how many homes, and any note or suggested pin. Never which home |
+| | In Community Cats: coordinators and volunteers see the team's note on a cat and who marked a problem as solved. Only coordinators and community admins see a cat's microchip number. A contact number on a page under Protocols is seen by everyone who can read that page: every neighbour, or only the programme |
 | **Other volunteers in a programme you join** | Your name. Never your contact details |
 | **The person who runs Commons** | Feedback, with the home it came from and the contact you chose. As administrator of the database he can reach any data in it, and does so only to run, fix or protect the service |
 | **People outside your community** | Nothing about you or any household. A visitor who is not signed in sees only the community's name, its villages, its sections and any banner an organizer has posted |
@@ -231,9 +261,10 @@ your device, as the table says. Most are outside the UAE.
 
 | Company | What it does for Commons | What it handles | Where |
 |---|---|---|---|
-| **Supabase** (Supabase, Inc.) | The database, sign-in and its emails, photo storage and scheduled jobs | Everything in section 3 | Stored in **India** (Mumbai). The company is in the **United States** |
-| **Cloudflare** (Cloudflare, Inc.) | Serves the app's pages | Your IP address and the pages your browser asks for | Its worldwide network. The company is in the **United States** |
-| **Resend** (Resend, Inc.) | Sends email from a commons.ae address | The alert to the person who runs Commons that feedback arrived (home labels only, never the text or contact details). Where an account email, such as a password reset, is sent from a commons.ae address: your email address and that email. A short alert to the person who runs Commons when a nightly backup fails: it names the step that failed and holds no resident data | **United States** |
+| **Supabase** (Supabase, Inc.) | The database, sign-in, photo storage and scheduled jobs | Everything in section 3 | Stored in **India** (Mumbai). The company is in the **United States** |
+| **Cloudflare** (Cloudflare, Inc.) | Serves the app's pages | Your IP address and the addresses your browser asks for, including the one a tapped notification opens | Its worldwide network. The company is in the **United States** |
+| **Mailtrap** (Railsware Products Studio LLC) | Sends account emails, such as a password reset | Your email address and that email | **United States** |
+| **Resend** (Resend, Inc.) | Sends the email digest and its codes, and alerts to the person who runs Commons | Only if you ask for the digest's code or turn the digest on: your email address, the code email and your digests. An address that an email came back from, or that reported one as spam, goes on a list it won't write to until we unblock it by hand. Alerts to the person who runs Commons: that feedback arrived (home labels only, never the text or contact details), that a nightly backup failed, or that a community has no admin. The last two hold no resident data | **United States** |
 | **Healthchecks.io** (SIA Monkey See Monkey Do) | Notices when the nightly backup does not report in | A signal that a backup ran, with its time. No resident data | **Latvia** (European Union) |
 | **OpenStreetMap Foundation** | Street map images | Your IP address and which part of the map you look at. Your device asks for these directly | United Kingdom and its worldwide servers |
 | **Esri** | Satellite map images | The same | **United States** and its worldwide servers |
@@ -261,9 +292,11 @@ and use it only on our instructions.
 
 | Data | Kept until |
 |---|---|
-| Account (email, password, name, settings) | You delete your account, or a community admin removes it. A sign-in that never joined a community is deleted after 30 days without use |
+| Account (email, password, name, settings) | You delete your account, or a community admin deletes it. A sign-in that is in no community, because it never joined one or was removed (section 9), is deleted after 30 days without use |
 | Sign-in sessions (with the IP address and browser type) | You sign out, or your account is deleted |
-| Our database provider's own logs (time, IP address, the request) | Sign-in events: 24 hours. Other requests: 1 day |
+| Our database provider's own logs (time, IP address, country, browser, the request and the signed-in account's ID) | Sign-in events: 24 hours. Other requests: 1 day. For that day they can show that an account reported opening a notification, and when |
+| Cloudflare's sample of requests (IP address and the address asked for) | At least 31 days |
+| Account emails at Mailtrap | The email and its log: 3 days on the plan we use. Mailtrap's own server logs can hold traces for up to 30 days, and its backups for up to 90 days after that |
 | Backups of the database | The 14 newest nightly backups are kept; older ones are deleted. A record deleted from Commons can therefore stay in a backup for up to 14 days. Backups do not include photos. They stay on the operator's Mac mini in the UAE and are not copied anywhere else |
 | Household membership | You leave the home or delete your account |
 | Court bookings | 90 days after the slot. After that only hourly totals remain, with no home |
@@ -273,32 +306,36 @@ and use it only on our instructions.
 | Borrow requests | 7 days after they are declined, withdrawn or lapse; 30 days after an item is returned |
 | Reports on a listing | Deleted with the listing |
 | Parcel alerts | The alert disappears 7 days after it is sent, and its record is deleted in the next daily clean-up, up to a day later. If someone taps Got It or Undo, it disappears at once; its record is kept until a day has passed since it was sent, for the daily limit, then deleted in the next daily clean-up. The record is deleted at once when either home has no members left, or when the first member of a new household arrives. A WhatsApp number on it is deleted at once when someone taps Got It or Undo, or when you leave that home or delete your account; otherwise it goes with the record. Backups keep their copies for up to 14 days, as above |
+| Reports on places | A community admin acts on them, or after 180 days at the latest |
 | Photos you remove or replace | Deleted from storage within a day. The photo of a pet you remove is kept 30 days so you can restore it |
 | Feedback | The message: 12 months after it is handled (read by the person who runs Commons; for a request, marked done by that section's admins), and never more than 24 months. Contact details: 90 days after it is handled, or at once when you delete your account |
-| Notification devices | Until you turn notifications off, sign out or delete your account; or 90 days after the device was last seen. Queued notifications: 7 days |
+| Notification devices | Until you turn notifications off, sign out or delete your account; or 90 days after the device was last seen. Queued notifications: 7 days. Daily totals of notifications sent and opened: 90 days. The random code of a tapped notification: 8 days |
+| Email digest: your settings | You turn the digest off or delete your account. If you never confirm it: 7 days. A code works for 24 hours at most, and is deleted in the next daily clean-up |
+| Email digest: fingerprints of who asked for a code | Until the last request is 24 hours old, then deleted in the next daily clean-up. Also if you turn the digest off or delete your account |
+| Email digest: numbers of emails that came back or were reported as spam | 32 days. Also if you turn the digest off or delete your account |
+| Email digest: at Resend | Each email: 30 days. Your entry as a reader is deleted there after you turn the digest off or delete your account. A blocked address: until we unblock it |
+| Email digest: counts and notes about problems for the person who runs Commons, with no people in them | Counts per community: 90 days. The rest: 12 months |
 | Your pet's profile | You remove it or your household leaves. A removed pet's record is then deleted after about 30 days, with its photo, its sightings and its care notes |
 | Event sign-ups | That your home took part is kept as the community's history. Your answers, notes and any pin set for that event are cleared 30 days after the event closes, or sooner if the last member of your household leaves |
 | "Out of treats" reports | Deleted when the event closes, or sooner with the sender's account |
 | Your home's entry (address and pin) | Kept while the community uses Commons, including after you leave: it records where the house is on the community map, not who lives there |
 | Organizer log, notices and the record of status changes | Organizer log: 24 months. Notices, once resolved, and status changes: 12 months. Booking status changes: 90 days. The log's link to an account, as the organizer who acted or the member acted on, is removed when that account is deleted |
-| Cats programme record (feeding visits, sightings, vet visits, incidents) | Kept as the programme's lasting record. When a volunteer's or coordinator's account is deleted, their name on what they logged is removed and the entry shows "Former volunteer" |
+| Cats programme record (the cats, feeding visits, sightings, vet visits, incidents, trap-neuter-return steps) | Kept as the programme's lasting record. When a volunteer's or coordinator's account is deleted, their name on what they logged is removed and the entry shows "Former volunteer"; their name also goes from the problems they marked as solved. The team's note, a microchip number or a contact number on a page stays until a coordinator changes or removes it |
 | For You Seen marks | The item ends, or your account is deleted. |
 | The record of what you agreed to (version and time) | Your account is deleted. |
 | Activity record (date only) | 13 months after its date, then only totals not tied to any account or name; deleted with your account. [[GATE: metrics (MET)]] |
 
 ## 9. If you leave
 
-Deleting your account (My Home → Account) removes your sign-in, your name, your settings, your notification devices
-and your place in your household, straight away. Within a day, your listings close and any WhatsApp number you gave
+Deleting your account (My Home → Account) removes your sign-in, your name, your settings, your notification devices, your digest and your place in your household, straight away. Within a day, your listings close and any WhatsApp number you gave
 on a listing or a report is deleted. A number on a parcel alert goes straight away.
 
 If you were the last member of your household, then also: your event answers and notes are cleared and your home is
 withdrawn from open events; future court bookings are released; and your pets are removed.
 
-What stays: the home's entry; the fact that the home took part in past events; totals with no people in them; and
-the Cats programme's record, without your name.
+What stays: the home's entry; the fact that the home took part in past events; totals with no people in them; and the Cats programme's record, without your name. Emails already sent stay with the companies that sent them for the times in section 8.
 
-A community admin can also remove a member from a household, with the same effect.
+**If a community admin removes you.** Your place in the community and in your household, your name, settings, activity record, roles and digest, and any request to join a home go straight away, and your listings close. If you were the last member of your household, the paragraph above applies too. Your sign-in (email and password), the record of what you agreed to, and your devices and notification choices stay until the sign-in has not been used for 30 days; nothing is sent to those devices. You can delete the sign-in yourself before then, on the join screen. Feedback, pet sightings and reports you sent stay for their usual time (section 8).
 
 ## 10. Your rights
 

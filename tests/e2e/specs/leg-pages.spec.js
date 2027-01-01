@@ -18,12 +18,11 @@ async function open(page, doc, lang) {
 const h2s = (page) => page.locator("article.legal h2").allInnerTexts();
 
 // ---------- row 1: English, every draft heading in order, no network ----------
-// B5: Privacy Policy 1.1 of 23 December, dated 25 December since TAP's wording correction (nobody is asked to agree again);
-// 26 December since PN's parcel alerts; 28 December since LGT-e's wording correction (light or dark kept on the device);
-// the Terms' text did not change, so they stay 1.0 of 18 December
+// R8: the launch texts, Privacy Policy 1.2 and Terms 1.1. The pages say PUBLISH DATE until the day they go live, and these
+// tests stay red until the real date is in: a policy without one must not be published (LAUNCH-legal-help.md)
 const STAMP = {
-  privacy: ["Version 1.1 · Last updated: 28 December 2026", "الإصدار 1.1 · آخر تحديث: 28 ديسمبر 2026"],
-  terms: ["Version 1.0 · Last updated: 18 December 2026", "الإصدار 1.0 · آخر تحديث: 18 ديسمبر 2026"],
+  privacy: [/Version 1\.2 · Last updated: \d{1,2} [A-Z][a-z]+ 20\d\d/, /الإصدار 1\.2 · آخر تحديث: \d{1,2} [\u0600-\u06FF]+ 20\d\d/],
+  terms: [/Version 1\.1 · Last updated: \d{1,2} [A-Z][a-z]+ 20\d\d/, /الإصدار 1\.1 · آخر تحديث: \d{1,2} [\u0600-\u06FF]+ 20\d\d/],
 };
 for (const [doc, file, n] of [["privacy", "privacy-policy-draft.md", 15], ["terms", "terms-of-use-draft.md", 20]]) {
   test(`${doc}: English page has every section heading of the draft, in order, and makes no Supabase call`, async ({ page }) => {
@@ -55,13 +54,13 @@ for (const [doc, file, n] of [["privacy", "privacy-policy-draft.md", 15], ["term
 test("privacy: names every processor and country, the MET paragraphs and the For You Seen marks, EN and AR", async ({ page }) => {
   await open(page, "privacy");
   const t = page.locator("article.legal");
-  for (const s of ["Supabase", "India", "Cloudflare", "Resend", "United States", "OpenStreetMap", "Esri", "Apple, Google, Mozilla, Microsoft", "Healthchecks.io", "SIA Monkey See Monkey Do", "Latvia",
+  for (const s of ["Supabase", "India", "Cloudflare", "Mailtrap", "Railsware Products Studio LLC", "Resend", "United States", "OpenStreetMap", "Esri", "Apple, Google, Mozilla, Microsoft", "Healthchecks.io", "SIA Monkey See Monkey Do", "Latvia",
     "Activity record.", "Visit counts.", "How you found Commons.", "For You Seen marks", "Mac mini in the UAE"]) await expect(t).toContainText(s);
   await expect(t).not.toContainText("[[");
   await expect(t).not.toContainText("CONFIRM");
   await expect(t).not.toContainText("tick");
   await page.locator("#langBtn").click();
-  for (const s of ["Supabase", "الهند", "Cloudflare", "Resend", "الولايات المتحدة", "OpenStreetMap", "Esri", "Healthchecks.io", "لاتفيا", "سجل النشاط.", "أعداد الزيارات.", "كيف وجدت كومنز.", "تمت المشاهدة", "Mac mini"]) await expect(t).toContainText(s);
+  for (const s of ["Supabase", "الهند", "Cloudflare", "Mailtrap", "Railsware Products Studio LLC", "Resend", "الولايات المتحدة", "OpenStreetMap", "Esri", "Healthchecks.io", "لاتفيا", "سجل النشاط.", "أعداد الزيارات.", "كيف وجدت كومنز.", "تمت المشاهدة", "Mac mini"]) await expect(t).toContainText(s);
 });
 
 // ---------- row 4: links ----------
@@ -127,6 +126,22 @@ test("privacy: parcel alerts (PN): what is kept, who sees it and for how long; t
   for (const l of lines) { await expect(page.locator("article.legal")).toContainText(l); expect(draft).toContain(l); }
   await open(page, "privacy", "ar");
   for (const l of ["تنبيه طرد ترسله: منزلك", "يراه أفراد المنزل الموجّه إليه الطرد فقط", "ويُحذف سجله في التنظيف اليومي التالي", "ورقم واتساب الخاص بك إن أضفته", "أما الرقم في تنبيه طرد فيُحذف فوراً"]) await expect(page.locator("article.legal")).toContainText(l);
+});
+
+// R8: what version 1.2 adds: the digest, reports on places, notification totals, Mailtrap, removal by an admin
+test("privacy 1.2 and terms 1.1: the new lines are on the page and in the draft, EN and AR", async ({ page }) => {
+  const both = { privacy: [["Email digest (optional)", "How many homes said the same about a place, and when. Never which home", "The total doesn't record who tapped",
+      "Sends account emails, such as a password reset", "Email digest: your settings", "If a community admin removes you."],
+    ["الملخص بالبريد (اختياري)", "ترسل بريد الحساب، مثل إعادة تعيين كلمة المرور", "الملخص بالبريد: إعداداتك", "إذا أزالك مدير المجتمع."]],
+  terms: [["One account per person in each community."], ["حساب واحد لكل شخص في كل مجتمع."]] };
+  for (const [doc, file] of [["privacy", "privacy-policy-draft.md"], ["terms", "terms-of-use-draft.md"]]) {
+    const draft = fs.readFileSync(path.join(DRAFTS, file), "utf8");
+    await open(page, doc);
+    for (const l of both[doc][0]) { await expect(page.locator("article.legal")).toContainText(l); expect(draft, l).toContain(l); }
+    await page.locator("#langBtn").click();
+    for (const l of both[doc][1]) await expect(page.locator("article.legal")).toContainText(l);
+    await page.evaluate(() => localStorage.clear());
+  }
 });
 
 // ---------- footer (shared change L1): the links are on every page, EN and AR ----------

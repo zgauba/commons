@@ -46,7 +46,7 @@ Object.assign(JC_HELP.text, {
               "{{pin_locate}} centres the map on where you are." ]],
             "Tap {{pin_save}}.",
             "To move the pin later: {{tab_my_home}} → {{mh_tab_household}} → {{mh_pin_btn}}.",
-            ["Last comes {{ahs_loop_title}}, an optional step about adding Commons to your Home Screen, notifications, and light or dark.", [
+            ["Last comes {{ahs_loop_title}}, an optional step about adding Commons to your Home Screen, notifications, a digest by email where your community has one, and light or dark.", [
               "Tap {{ahs_loop_later}} to skip it.",
               "You can do it any time: [[install]].",
               "Then the Commons home opens, with {{frmd_k}} cards in {{hv2_fy}} to help you get going." ]] ]] ] },
@@ -126,7 +126,7 @@ Object.assign(JC_HELP.text, {
               "يضع {{pin_locate}} الخريطة على مكانك الحالي." ]],
             "اضغط {{pin_save}}.",
             "لنقل الدبوس لاحقاً: {{tab_my_home}} ← {{mh_tab_household}} ← {{mh_pin_btn}}.",
-            ["في النهاية تظهر خطوة {{ahs_loop_title}}، وهي خطوة اختيارية عن إضافة كومنز إلى الشاشة الرئيسية والإشعارات والمظهر الفاتح أو الداكن.", [
+            ["في النهاية تظهر خطوة {{ahs_loop_title}}، وهي خطوة اختيارية عن إضافة كومنز إلى الشاشة الرئيسية والإشعارات والملخص بالبريد إن كان متاحاً في مجتمعك والمظهر الفاتح أو الداكن.", [
               "اضغط {{ahs_loop_later}} لتخطّيها.",
               "يمكنك فعل ذلك في أي وقت: [[install]].",
               "بعدها تُفتح الصفحة الرئيسية لكومنز، وفي {{hv2_fy}} بطاقات {{frmd_k}} لتساعدك على البدء." ]] ]] ] },
@@ -196,7 +196,7 @@ Object.assign(JC_HELP.text, {
           "Three tabs:",
           ["ul", [
             "{{mh_tab_household}}: your home, its pin and details, the people in it, and {{mh_invite}}.",
-            "{{mh_tab_app}}: the app: {{mh_organizer}}, notifications, your bottom bar and start page, {{fb_title}}.",
+            "{{mh_tab_app}}: the app: {{mh_organizer}}, notifications, {{dig_title}}, your bottom bar and start page, {{fb_title}}.",
             "{{mh_tab_account}}: you." ]],
           "In {{mh_tab_household}}, at the top:",
           ["ul", [
@@ -221,7 +221,8 @@ Object.assign(JC_HELP.text, {
               "Ticks “{{cns_home_ack}}”.",
               "Taps {{invite_yes}} on {{invite_title}}." ]],
             ["A home holds up to 4 members.", [
-              "When it is full, a community admin has to approve the new person. They get in once approved." ]],
+              "When it is full, a community admin has to approve the new person. They get in once approved.",
+              "Until then, their {{tab_my_home}} says {{mh_wait_label}}. {{mh_wait_btn}} there ends the request." ]],
             "Everyone already in the home can get a notification when someone joins: {{wp_kind_home_member}}. See [[notifications#kinds]].",
             ["To leave your home, open {{mh_tab_account}} and tap {{mh_leave}}.", [
               "You leave, not the home.",
@@ -243,6 +244,7 @@ Object.assign(JC_HELP.text, {
             ["{{mh_organizer}} (only if you have an organizer role) opens {{adm_title}}.", [
               "Given a community admin code? Tap {{mh_have_code}} at the bottom of {{mh_tab_app}}." ]],
             ["{{wp_title}}: turn notifications on or off on this phone, and choose which ones.", [ "See also: [[notifications]]." ]],
+            ["{{dig_title}}: one short email, daily or weekly, if your community has it.", [ "See also: [[notifications#digest]]." ]],
             ["{{mha_bar}}: choose the buttons in your bottom bar and the page Commons opens on.", [
               "{{inst_title}} is inside it." ]],
             ["{{mha_theme}}: how Commons looks.", [
@@ -274,10 +276,11 @@ Object.assign(JC_HELP.text, {
         { id: "leave-delete", h: "Leaving and deleting", b: [
           "You can do either at any time.",
           ["ul", [
-            "{{mh_leave}} takes you out of your home and keeps your account.",
+            "{{mh_leave}} takes you out of your home and keeps your account. You are still in Commons.",
             ["{{mh_delete_btn}} deletes your account for good.", [
               "Type DELETE to confirm.",
-              "Your home and its history stay with the house." ]] ]] ] }
+              "Your home and its history stay with the house." ]],
+            "Signed in, but not in a community? The join screen has {{acct_sign_out_link}} and {{acct_delete_link}}." ]] ] }
       ],
       related: ["getting-started", "notifications", "privacy"]
     },
@@ -308,7 +311,7 @@ Object.assign(JC_HELP.text, {
           "ثلاث تبويبات:",
           ["ul", [
             "{{mh_tab_household}}: منزلك ودبوسه وتفاصيله، ومن يعيش فيه، و{{mh_invite}}.",
-            "{{mh_tab_app}}: {{mh_organizer}} والإشعارات وشريطك السفلي وصفحة البداية و{{fb_title}}.",
+            "{{mh_tab_app}}: {{mh_organizer}} والإشعارات و{{dig_title}} وشريطك السفلي وصفحة البداية و{{fb_title}}.",
             "{{mh_tab_account}}: أنت." ]],
           "في {{mh_tab_household}}، في الأعلى:",
           ["ul", [
@@ -333,7 +336,8 @@ Object.assign(JC_HELP.text, {
               "يضع علامة على «{{cns_home_ack}}».",
               "يضغط {{invite_yes}} في {{invite_title}}." ]],
             ["يتسع المنزل لأربعة أعضاء.", [
-              "إذا امتلأ فيجب أن يوافق مشرف المجتمع على الشخص الجديد، ويدخل عند الموافقة." ]],
+              "إذا امتلأ فيجب أن يوافق مشرف المجتمع على الشخص الجديد، ويدخل عند الموافقة.",
+              "حتى ذلك الحين يعرض {{tab_my_home}} لديه {{mh_wait_label}}. والضغط على {{mh_wait_btn}} هناك يُنهي الطلب." ]],
             "يمكن أن يصل إشعار إلى كل من في المنزل عند انضمام شخص: {{wp_kind_home_member}}. انظر [[notifications#kinds]].",
             ["للخروج من منزلك افتح {{mh_tab_account}} واضغط {{mh_leave}}.", [
               "تخرج أنت لا المنزل.",
@@ -355,6 +359,7 @@ Object.assign(JC_HELP.text, {
             ["{{mh_organizer}} (إن كان لديك دور منظّم) يفتح {{adm_title}}.", [
               "لديك رمز مشرف المجتمع؟ اضغط {{mh_have_code}} أسفل {{mh_tab_app}}." ]],
             ["{{wp_title}}: شغّل الإشعارات أو أوقفها على هذا الهاتف واختر أنواعها.", [ "انظر أيضاً: [[notifications]]." ]],
+            ["{{dig_title}}: رسالة قصيرة واحدة، يومية أو أسبوعية، إن كان الملخص متاحاً في مجتمعك.", [ "انظر أيضاً: [[notifications#digest]]." ]],
             ["{{mha_bar}}: اختر أزرار شريطك السفلي والصفحة التي يفتح عليها كومنز.", [
               "{{inst_title}} موجود بداخله." ]],
             ["{{mha_theme}}: مظهر كومنز.", [
@@ -386,10 +391,11 @@ Object.assign(JC_HELP.text, {
         { id: "leave-delete", h: "الخروج والحذف", b: [
           "يمكنك فعل أيٍّ منهما في أي وقت.",
           ["ul", [
-            "{{mh_leave}} يخرجك من منزلك ويُبقي حسابك.",
+            "{{mh_leave}} يخرجك من منزلك ويُبقي حسابك. وتبقى في كومنز.",
             ["{{mh_delete_btn}} يحذف حسابك نهائياً.", [
               "اكتب DELETE للتأكيد.",
-              "يبقى منزلك وسجله مع البيت." ]] ]] ] }
+              "يبقى منزلك وسجله مع البيت." ]],
+            "سجّلت الدخول ولست في أي مجتمع؟ في شاشة الانضمام {{acct_sign_out_link}} و{{acct_delete_link}}." ]] ] }
       ],
       related: ["getting-started", "notifications", "privacy"]
     }
@@ -432,12 +438,14 @@ Object.assign(JC_HELP.text, {
             ["{{feat_cats}}:", [
               "{{wp_kind_cat_report}} (only for the Cats programme): About 5 minutes after a neighbour reports a cat. At most one an hour: later reports arrive together.",
               "{{wp_kind_cat_vet_due}} (only for the Cats programme): At about 09:00, a week before a date in the vet log and again on the day. Coordinators: every cat. Volunteers: cats at the stations you are on.",
-              "{{wp_kind_cat_incident}} (only for the Cats programme): About 5 minutes after someone logs one from the last 48 hours. At most one an hour." ]],
+              "{{wp_kind_cat_incident}} (only for the Cats programme): About 5 minutes after someone logs one from the last 48 hours. At most one an hour.",
+              "{{wp_kind_cat_problem}} (only for the Cats programme): About 5 minutes after someone flags a problem on a feeding visit. At most one an hour." ]],
             ["{{mh_organizer}}:", [
               "{{wp_kind_admin_pin}} (only for community admins): About 5 minutes after a pin is flagged. Not again for the same home until its notice is resolved. At most one an hour.",
               "{{wp_kind_admin_left}} (only for community admins): About 5 minutes after. Not again for the same home until its notice is resolved. At most one an hour.",
               "{{wp_kind_admin_reports}} (only for community admins): About 5 minutes after the 5th report about listings within an hour. At most once in 24 hours.",
-              "{{wp_kind_admin_moderation}} (only for community admins): The morning after 10 or more pets are removed or restored, or 20 or more sightings are hidden or shown again, in 24 hours. Not again until its notice is resolved." ]] ]],
+              "{{wp_kind_admin_moderation}} (only for community admins): The morning after 10 or more pets are removed or restored, or 20 or more sightings are hidden or shown again, in 24 hours. Not again until its notice is resolved.",
+              "{{wp_kind_admin_full}} (only for community admins): About 5 minutes after someone accepts an invite to a home that already has 4 people. At most one every 6 hours: later requests arrive together." ]] ]],
           "At night:",
           ["ul", [
             ["say", "wp_quiet"],
@@ -501,7 +509,41 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "Tap {{wp_turn_off}} in the same place.",
             ["This turns notifications off on this device only.", [
-              "Your other devices keep theirs." ]] ]] ] }
+              "Your other devices keep theirs." ]] ]] ] },
+        { id: "digest", h: "{{dig_title}}", b: [
+          "One short email with what's coming up and what's waiting for you. It is off until you turn it on, and the row shows only if your community has it.",
+          ["ul", [
+            ["To turn it on:", [
+              "Go to {{tab_my_home}} → {{mh_tab_app}} → {{dig_title}}.",
+              "Choose {{dig_how_daily}} or {{dig_how_weekly}}, the language, and what's in it.",
+              "Tap {{dig_code_btn}}.",
+              "Type the code from the email, then tap {{dig_code_ok}}." ]],
+            ["The code shows that the inbox is yours.", [
+              "It works for 24 hours.",
+              "No email? Look in your spam folder and check the address in {{mh_tab_account}}. Then tap {{dig_code_new}}.",
+              "You can ask for 3 codes in 24 hours. On a busy day, the code comes the next morning.",
+              "Still no code? Write to hello@commons.ae." ]] ]],
+          "When it comes:",
+          ["ul", [
+            ["say", "dig_when_daily"],
+            ["say", "dig_when_weekly"],
+            ["say", "dig_when_hours"],
+            ["say", "dig_when_none"],
+            ["say", "dig_when_urgent"],
+            "In the first weeks you may wait for a place. The screen tells you." ]],
+          "What's in it:",
+          ["ul", [
+            "Only the sections you left on, and at most 5 lines for each. After that it says how many more there are.",
+            "{{dig_how_daily}} has what is new, and today and tomorrow. {{dig_how_weekly}} has all that is waiting, and the next 7 days.",
+            "It leaves out neighbours' names, home numbers, phone numbers, notes, messages and locations. Open Commons to see those." ]],
+          "Change it or stop it:",
+          ["ul", [
+            "You can switch between {{dig_how_daily}} and {{dig_how_weekly}} on the same screen, without a new code.",
+            "{{dig_off}} on the same screen stops it. Turning it on again needs a new code.",
+            ["Or use “Stop These Emails” at the end of any digest.", [
+              "It opens a small page that works without signing in.",
+              "Nothing changes until you tap the button there." ]],
+            "If an email comes back, is reported as spam, or your address changes, the digest pauses. A new code starts it again." ]] ] }
       ],
       related: ["install", "home", "events"]
     },
@@ -541,12 +583,14 @@ Object.assign(JC_HELP.text, {
             ["{{feat_cats}}:", [
               "{{wp_kind_cat_report}} (لبرنامج القطط فقط): بعد نحو 5 دقائق من إرسال أحد الجيران بلاغاً عن قطة. إشعار واحد في الساعة على الأكثر، والبلاغات اللاحقة تصل معاً.",
               "{{wp_kind_cat_vet_due}} (لبرنامج القطط فقط): نحو الساعة 09:00، قبل أسبوع من الموعد المسجّل في السجل البيطري، ومرة أخرى في اليوم نفسه. للمنسّقين: كل القطط. للمتطوعين: قطط المحطات المسندة إليك.",
-              "{{wp_kind_cat_incident}} (لبرنامج القطط فقط): بعد نحو 5 دقائق من تسجيل حادث وقع خلال آخر 48 ساعة. إشعار واحد في الساعة على الأكثر." ]],
+              "{{wp_kind_cat_incident}} (لبرنامج القطط فقط): بعد نحو 5 دقائق من تسجيل حادث وقع خلال آخر 48 ساعة. إشعار واحد في الساعة على الأكثر.",
+              "{{wp_kind_cat_problem}} (لبرنامج القطط فقط): بعد نحو 5 دقائق من الإبلاغ عن مشكلة في زيارة إطعام. إشعار واحد في الساعة على الأكثر." ]],
             ["{{mh_organizer}}:", [
               "{{wp_kind_admin_pin}} (لمشرفي المجتمع فقط): بعد نحو 5 دقائق من ظهور تنبيه على دبوس. ولا يتكرر للمنزل نفسه حتى يُغلق تنبيهه. إشعار واحد في الساعة على الأكثر.",
               "{{wp_kind_admin_left}} (لمشرفي المجتمع فقط): بعد المغادرة بنحو 5 دقائق. ولا يتكرر للمنزل نفسه حتى يُغلق تنبيهه. إشعار واحد في الساعة على الأكثر.",
               "{{wp_kind_admin_reports}} (لمشرفي المجتمع فقط): بعد نحو 5 دقائق من البلاغ الخامس عن إعلانات خلال ساعة. مرة واحدة كل 24 ساعة على الأكثر.",
-              "{{wp_kind_admin_moderation}} (لمشرفي المجتمع فقط): في الصباح التالي لإزالة أو استعادة 10 حيوانات أو أكثر، أو إخفاء أو إظهار 20 مشاهدة أو أكثر، خلال 24 ساعة. ولا يتكرر حتى يُغلق تنبيهه." ]] ]],
+              "{{wp_kind_admin_moderation}} (لمشرفي المجتمع فقط): في الصباح التالي لإزالة أو استعادة 10 حيوانات أو أكثر، أو إخفاء أو إظهار 20 مشاهدة أو أكثر، خلال 24 ساعة. ولا يتكرر حتى يُغلق تنبيهه.",
+              "{{wp_kind_admin_full}} (لمشرفي المجتمع فقط): بعد نحو 5 دقائق من قبول شخص دعوة إلى منزل فيه 4 أفراد. إشعار واحد كل 6 ساعات على الأكثر، والطلبات اللاحقة تصل معاً." ]] ]],
           "في الليل:",
           ["ul", [
             ["say", "wp_quiet"],
@@ -610,7 +654,41 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "اضغط {{wp_turn_off}} في المكان نفسه.",
             ["يوقف هذا الإشعارات على هذا الجهاز فقط.", [
-              "تحتفظ أجهزتك الأخرى بإشعاراتها." ]] ]] ] }
+              "تحتفظ أجهزتك الأخرى بإشعاراتها." ]] ]] ] },
+        { id: "digest", h: "{{dig_title}}", b: [
+          "رسالة قصيرة واحدة بما هو قادم وما ينتظرك. يبقى الملخص متوقفاً حتى تفعّله، ولا يظهر صفه إلا إن كان متاحاً في مجتمعك.",
+          ["ul", [
+            ["لتفعيله:", [
+              "اذهب إلى {{tab_my_home}} ← {{mh_tab_app}} ← {{dig_title}}.",
+              "اختر {{dig_how_daily}} أو {{dig_how_weekly}}، واللغة، وما يتضمنه.",
+              "اضغط {{dig_code_btn}}.",
+              "اكتب الرمز الذي وصلك في الرسالة، ثم اضغط {{dig_code_ok}}." ]],
+            ["يؤكد الرمز أن البريد لك.", [
+              "يعمل الرمز لمدة 24 ساعة.",
+              "لم تصلك رسالة؟ ابحث في الرسائل غير المرغوب فيها وتحقق من العنوان في {{mh_tab_account}}. ثم اضغط {{dig_code_new}}.",
+              "يمكنك طلب 3 رموز خلال 24 ساعة. وفي الأيام المزدحمة يصل الرمز في صباح اليوم التالي.",
+              "ما زال الرمز لا يصلك؟ اكتب إلى hello@commons.ae." ]] ]],
+          "متى يصل:",
+          ["ul", [
+            ["say", "dig_when_daily"],
+            ["say", "dig_when_weekly"],
+            ["say", "dig_when_hours"],
+            ["say", "dig_when_none"],
+            ["say", "dig_when_urgent"],
+            "في الأسابيع الأولى قد تنتظر حتى يتوفر لك مكان. وتخبرك الشاشة بذلك." ]],
+          "ما يتضمنه:",
+          ["ul", [
+            "الأقسام التي أبقيتها مفعّلة فقط، و5 أسطر على الأكثر لكل منها. بعدها يذكر عدد ما تبقى.",
+            "في {{dig_how_daily}} ما هو جديد وما يخص اليوم والغد. وفي {{dig_how_weekly}} كل ما ينتظرك والأيام السبعة القادمة.",
+            "لا يتضمن أسماء الجيران ولا أرقام المنازل أو الهواتف ولا الملاحظات أو الرسائل أو المواقع. افتح كومنز لتراها." ]],
+          "تغييره أو إيقافه:",
+          ["ul", [
+            "يمكنك التبديل بين {{dig_how_daily}} و{{dig_how_weekly}} في الشاشة نفسها، من دون رمز جديد.",
+            "يوقفه {{dig_off}} في الشاشة نفسها. ويحتاج تفعيله مرة أخرى إلى رمز جديد.",
+            ["أو استخدم «أوقف هذه الرسائل» في آخر أي ملخص.", [
+              "يفتح صفحة صغيرة تعمل من دون تسجيل الدخول.",
+              "لا يتغير شيء حتى تضغط الزر هناك." ]],
+            "إذا تعذّر تسليم رسالة، أو أُبلغ عنها كرسالة مزعجة، أو تغيّر عنوانك، يتوقف الملخص مؤقتاً. ويعيده رمز جديد." ]] ] }
       ],
       related: ["install", "home", "events"]
     }
@@ -634,7 +712,8 @@ Object.assign(JC_HELP.text, {
             ["Bookings: your booking shows your home to neighbours.", [
               "Tick {{bk_private}} and they only see {{bk_st_booked}}." ]],
             ["Marketplace and Borrow listings show your home, never your name.", [
-              "Members who open a listing see the WhatsApp number you gave." ]] ]] ] },
+              "Members who open a listing see the WhatsApp number you gave." ]],
+            "Reports on places: neighbours see how many homes said the same and when, never which home." ]] ] },
         { id: "household", h: "What your household sees", b: [
           ["ul", [
             "The people in your home see each other's names.",
@@ -653,6 +732,8 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "Community admins see the list of homes and their members, with names or masked emails.",
             "They can fix an address or a pin.",
+            "They can remove someone from Commons. See [[organizers/community#households]].",
+            "When a home reports on a place, they see the note and the suggested pin, never which home sent it.",
             "What organizers do is recorded in the {{adm_log_title}}.",
             ["{{fb_title}} you send goes with your home, so it can be followed up.", [
               "The person who runs Commons reads all of it.",
@@ -664,6 +745,7 @@ Object.assign(JC_HELP.text, {
               "Your home and its history stay with the house." ]],
             "Closing a Marketplace listing deletes the number you gave.",
             "{{sort_here}} uses your location only on your phone; it is never saved.",
+            "{{dig_title}} is off until you turn it on, and you can stop it at any time. See [[notifications#digest]].",
             ["Being contacted about {{fb_title}} is your choice, each time you send.", [
               "No is picked unless you change it.",
               "Your contact details are removed 90 days after the request is handled, or 180 days after you sent it, and at once if you delete your account." ]] ]] ] },
@@ -693,7 +775,8 @@ Object.assign(JC_HELP.text, {
             ["الحجوزات: يُظهر حجزك منزلك للجيران.", [
               "ضع علامة {{bk_private}} وعندها يرون {{bk_st_booked}} فقط." ]],
             ["إعلانات السوق والاستعارة تُظهر منزلك ولا تُظهر اسمك أبداً.", [
-              "يرى الأعضاء الذين يفتحون الإعلان رقم واتساب الذي أعطيته." ]] ]] ] },
+              "يرى الأعضاء الذين يفتحون الإعلان رقم واتساب الذي أعطيته." ]],
+            "البلاغات عن الأماكن: يرى الجيران كم منزلاً قال الشيء نفسه ومتى، ولا يرون أبداً أي منزل." ]] ] },
         { id: "household", h: "ما تراه أسرتك", b: [
           ["ul", [
             "يرى من في منزلك أسماء بعضهم بعضاً.",
@@ -712,6 +795,8 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "يرى مشرفو المجتمع قائمة المنازل وأعضاءها بالأسماء أو بالبريد المخفي جزئياً.",
             "يمكنهم تصحيح عنوان أو دبوس.",
+            "يمكنهم إزالة شخص من كومنز. انظر [[organizers/community#households]].",
+            "عندما يبلّغ منزل عن مكان، يرون الملاحظة والدبوس المقترح، ولا يرون أبداً أي منزل أرسله.",
             "يُسجَّل ما يفعله المنظّمون في {{adm_log_title}}.",
             ["{{fb_title}} الذي ترسله يذهب مع منزلك لتمكن متابعته.", [
               "يقرأ من يدير كومنز كل ما يُرسل.",
@@ -723,6 +808,7 @@ Object.assign(JC_HELP.text, {
               "يبقى منزلك وسجله مع البيت." ]],
             "إغلاق إعلان في السوق يحذف الرقم الذي أعطيته.",
             "{{sort_here}} يستخدم موقعك على هاتفك فقط ولا يُحفظ أبداً.",
+            "يبقى {{dig_title}} متوقفاً حتى تفعّله، ويمكنك إيقافه في أي وقت. انظر [[notifications#digest]].",
             ["التواصل معك بشأن {{fb_title}} خيارك، في كل مرة ترسل فيها.", [
               "يبقى الاختيار «لا» ما لم تغيّره.",
               "تُحذف بيانات التواصل بعد 90 يوماً من إنجاز الطلب، أو بعد 180 يوماً من إرساله، وفوراً إذا حذفت حسابك." ]] ]] ] },
