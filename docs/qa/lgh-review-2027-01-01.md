@@ -145,6 +145,42 @@ Proofs run (each once): `bash tests/sql/rehearse.sh supabase/commons/migrations/
 Possible flakes: none
 Re-agreed rows: none
 Disputes: none
-EVALUATOR: NOT READY head=4b406ebe2a4cf250435c4c700652cc3f7b1c808c contract=4b3a8d7c
 
 **Answered:** row 10: the sentence says who sees the note, English and Arabic. The note on name wording too: "so your household and the organizers know who you are", in three Help lines and the app's `mh_name_help`. A test holds both (`hlp-help`, "LGH: Help never says…"). Row 4: re-agreed in the contract. `hlp-help`, `home`, `admin-signups`, `hcr`, `frm-empty` after that, Chromium and WebKit: 544 passed.
+
+### Round 2 — LGH, round 2 (final), 2027-01-01, HEAD 96c78b58, contract ac623405
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Versions 1.2 and 1.1, dated 1 January 2027, EN and AR, no placeholders, headings in order | PASS | `leg-pages.spec.js` is green: 34 tests, 17 in each browser project. I read the version and date lines in both languages. A search of `commons/legal` for placeholder markers finds only a code comment. |
+| 2 | Policy holds every P1–P8 and H22 fact, EN and AR | PASS | The `LGH: privacy says what this version adds` tests pass in EN and AR, and the EN run also checks the draft. I read the English policy in full against the P and H22 lists and found each fact in the Arabic too. The P, H and T lists have not changed since the contract was added. |
+| 3 | Terms: the two phrases, and nothing untrue | PASS | The `LGH: terms says…` tests pass in EN and AR. The review has the section-by-section reading. I read the Terms and found no untrue statement about the app. |
+| 4 | Seven first-visit cards show the three agreed lines; homes-off card | PASS | `frm-empty.spec.js` is green (194 tests), including "homes switched off: only the row about places" in EN and AR. I compared all 21 lines with the agreed table, EN and AR: 21 match. Only Events 2 differs from the table as first agreed, and it now has a `Re-agreed … #4` line with the exact wording. Label: **equivalent**. The Check cell, the proof and the two facts are unchanged. The new wording is true: `jc_event_get` sends homes only for events held at homes. |
+| 5 | H1–H22 done, or "no change needed" with a reason; names and links exist | PASS | The review lists every item with page and line. I found the named items in EN and AR Help. `hlp-help` (188), `hlp-links` (2) and `hlf-help` (84) are green. |
+| 6 | All Help pages in light and dark, EN and AR, at 390 px; handover from the iPhone app | PASS | I took 68 new pictures at this HEAD in WebKit (15 Help pages and 2 legal pages, × 4) and looked at all 60 Help ones, as sheets in `scratch: sheets-r2/` (light) and `scratch: sheets-dk/` (dark, at half size). Nothing is cut off, and there are no raw keys. Measured on all 68: no sideways overflow, right direction and theme. On the English Install page the tab row scrolls sideways with a fade. The review has its pictures note. The `hlf-help` tests "Help handed to Safari by the iPhone app opens light and in en / dark and in ar" pass. |
+| 7 | Consent versions | PASS | `cns-consent` (28) and `rcn` (46) are green. `s106` (LG01–LG04) is in the passing rehearsal; I read what it asserts. `JC_CNS_VERSION` is "2027-01-01", and both rows are published 2027-01-04. |
+| 8 | No consent record changed; rollback puts 2026-12-23 back | PASS | The migration is one insert of two rows. The rollback touches only `jc_legal_versions`. LG05 checks that the page is told 2026-12-23 with no change to come and that all records stay; it is in the passing rehearsal. |
+| 9 | Rehearsal and full suites | PASS | Rehearsal: "10331 checks passed: 106 test files", "REHEARSAL PASS", exit 0. CI run 53182466515 on `60a8868b` is a success: `e2e` 3,152 passed and `e2e-webkit` 3,057 passed. The logs show no failed, flaky or retried tests. `60a8868b` is an ancestor of HEAD, and only two `docs/` files differ. |
+| 10 | All 15 Help pages read against the app, nothing untrue | PASS | Round 1's false sentence is corrected in both languages: "Only they and the event's organizers see it" / «لا يراها إلا هم ومنظّمو الفعالية». That matches `jc_admin_entries_list` and `jc_event_get`. I read every guide page in English and the changed parts in Arabic. I checked the riskiest claims against the newest SQL or client code: listing reports, place reports (2 homes, 20 in 24 hours), lending times, sightings, the 5-day window for event admins, who gets Cats notifications, the full-home limit, developer listings and the 180-day contact limit. I found nothing untrue. The review has the page-by-page note. |
+| 11 | Post-merge: live matches the repo | DEFERRED | Needs the live site and database after the merge. |
+
+PASS 10 · FAIL 0 · DEFERRED 1 · HUMAN 0 · CI-LATER 0 → READY
+
+Notes that did not decide a verdict:
+- **Not pushed:** the PR head on GitHub is still `60a8868b`. HEAD `96c78b58` was not there when I checked, so it has to be pushed for this verdict to match the PR.
+- **PR body out of date:** row 9 still says "Pending: GitHub's tests" and names `f0fcee1f`. Row 10 leaves out the two later corrections.
+- **Re-agreement:** the contract says the new Events line was shown to Zeeshan in chat. I can't verify that, and the label does not rely on it.
+- **Arabic wording, "Organizers: Community" → Requests:** community admins see "all of the above" («وكل ما سبق»), while the Cats line stands below it. English says "all of the others". It is not false, and "Who sees what" says admins see all four, but it is less clear.
+- **Outside this contract:** the app line `pt_out_none` in Pets still says only the household sees "out on its own" reports, while Help correctly adds the pets admins. The review lists it as deferred.
+- **Contract history:** no Check cell changed, no row was removed and no proof was weakened. The intent check PASS is on record for the hash as added (`5fc728cf`).
+- **Tests and CI setup:** no test was weakened, and the branch changes nothing under `.github/`.
+
+Proofs run (each once): `npx --no-install playwright test leg-pages frm-empty hlp-help hlp-links hlf-help cns-consent rcn.spec` (576 passed, both browser projects); `bash tests/sql/rehearse.sh supabase/commons/migrations/20270109100000_lgh_consent_1_2.sql`; my own picture run (68 passed; an earlier start ended before any page opened because my config had the wrong server folder); reading, card-line and SQL checks · CI checks read: run 53182466515 on `60a8868b`: `e2e` success (788 × 4), `e2e-webkit` success (510 × 3, 509 × 3); all other PR checks pass
+Possible flakes: none
+Re-agreed rows: #4 equivalent (self)
+Disputes: none
+
+## Merge evidence
+TIER: 3
+EVALUATOR: READY head=96c78b58b250cc382bb9bd1a623ae4b42e821f62 contract=ac623405
+CODE-REVIEW: critical=0 high=0 head=60a8868bf5afcb8ef80442ca5397707939d46d22
