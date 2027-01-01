@@ -26,3 +26,22 @@ Local tests: Marketplace and Borrow, 97 passed, 1 failed in WebKit ("a listing's
 - `jc-push-send` version 11, deployed 2027-01-01 06:31 UTC: read back, both files identical to the merge; a call without the nonce gets 403. Before the deploy, live was identical to the version being replaced.
 - `compare_live.sh` after the merge, 2027-01-01: PASS, 2546 items the same, 0 unexplained.
 - No job error since. **Still open:** the first run with something to send, and row 18 (the first finished day's count against a count by hand).
+
+## Evaluator
+**Round 1 (final), HEAD 14e18210, contract d80ac94d:** rows 1, 3, 4 PASS; row 2 FAIL: after joining, somebody without a home met "Claim your home first" with no button. Fixed in the code, see the second review. `EVALUATOR: NOT READY head=14e1821012cc7a3e7a9ff29c58a68f15d5d647bd contract=d80ac94d`
+
+**Round 2 (final), HEAD b1eb282f, contract 3ca88db2:**
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Signed out, a tap on a listing notification asks to sign in, then opens the listing | PASS | 8 passed in Chromium and WebKit; the test now requires the listing |
+| 2 | After joining, back to the listing's link; without a home, Claim My Home; after claiming and pinning, that listing opens | HUMAN | Weaker re-agreement: the new row lets them land on Claim My Home first. New proof: PASS, both browsers, pictures opened. `NO_HOME` is a real database rule |
+| 3 | Nothing else gets in | PASS | Refused examples all end on the Commons home; the pattern is anchored at both ends |
+| 4 | Everything else still works | PASS | CI run 53108036965 on `05356eac`: `e2e` 3084 passed, `e2e-webkit` 2991 passed; none failed, flaky or skipped |
+
+PASS 3 · FAIL 0 · HUMAN 1. Row 2 is Zeeshan's: asked "is it right that someone without a home must claim one before seeing a listing?", answered "Yes" (2027-01-01).
+
+## Merge evidence
+TIER: 2
+EVALUATOR: NOT READY head=b1eb282f3af36c9e08ab7b128cd9097a1251caff contract=3ca88db2
+CODE-REVIEW: critical=0 high=0 head=05356eac537906257a2f60a04f30a1b82aee2ae5
