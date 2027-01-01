@@ -196,15 +196,15 @@ function incidentPin(p){
     .bindPopup(jcPopHtml({ head: esc(out), body: body }), JC_POPUP);
 }
 /* residents: the incidents in the period under the map, newest first as the server sends them ("the map is never the
-   only way", design §6), as the Pet page's Sightings rows: the shared dated-entry list (day as the meta line, the outcome
-   as the body; evaluator round 1 #7). Empty, loading or failed: nothing here (the count line / message say it) */
+   only way", design §6), as record rows like a cat's status history (design.md "Record rows"): outcome, then the day.
+   Empty, loading or failed: nothing here (the count line / message say it) */
 function incListHtml(){
   if (prog || !mapLayerOn("incidents") || !mi || mi.period !== mapPeriod || mi.loading || mi.err) return "";
   var pts = incPoints();
   if (!pts.length) return "";
-  return jcEntriesHtml({ heading: jcT("ca_m_inc_list"), id: "caIncList", items: pts.map(function(p){
-    return { meta: incDay(p), bodyHtml: '<div data-iout-row>' + esc(incOutText(p.outcome)) + '</div>' };
-  }) });
+  return '<h2 class="group">' + esc(jcT("ca_m_inc_list")) + '</h2><ul class="care" id="caIncList">' + pts.map(function(p){
+    return '<li><span class="nm" data-iout-row>' + esc(incOutText(p.outcome)) + '</span><span class="st">' + esc(incDay(p)) + '</span></li>';
+  }).join("") + '</ul>';
 }
 
 
