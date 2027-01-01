@@ -50,6 +50,7 @@ const MARKET_KINDS = ["market_check", "market_ended", "borrow_request", "borrow_
 // NTF-c: fixed words and a fixed address each; the vet dates' text and address depend on the row (below)
 const FIXED_URL: Record<string, string> = {
   home_member: "/home/?tab=household", cat_report: "/cats/?tab=reports", cat_incident: "/cats/?tab=log&kind=incident",
+  cat_problem: "/cats/?tab=log&kind=problem",   // CVP
   admin_pin: "/admin/?open=health", admin_left: "/admin/?open=health", admin_moderation: "/admin/?open=health",
   admin_full: "/admin/?open=households",   // NTF-d
   admin_reports: "/marketplace/?tab=reports",
@@ -99,6 +100,7 @@ const TEXT = {
     cat_vet_due: "A vet date is coming up. Tap to see which cats.",
     cat_vet_today: "A vet date is today. Tap to see which cats.",
     cat_incident: "A road incident was logged. Tap to see it.",
+    cat_problem: "A problem was flagged on a feeding visit. Tap to see it.",
     admin_pin: "A home's pin looks wrong. Tap to check it.",
     admin_left: "Someone left a home. Tap to see what to do.",
     admin_reports: "Several reports about listings came in within an hour. Tap to check.",
@@ -166,6 +168,7 @@ const TEXT = {
     cat_vet_due: "اقترب موعد بيطري. اضغط لمعرفة القطط.",
     cat_vet_today: "هناك موعد بيطري اليوم. اضغط لمعرفة القطط.",
     cat_incident: "سُجّل حادث طريق. اضغط لعرضه.",
+    cat_problem: "أُبلغ عن مشكلة في زيارة إطعام. اضغط لعرضها.",
     admin_pin: "دبوس أحد المنازل يبدو غير صحيح. اضغط للتحقق منه.",
     admin_left: "غادر شخص أحد المنازل. اضغط لمعرفة المطلوب.",
     admin_reports: "وصلت عدة بلاغات عن إعلانات خلال ساعة. اضغط للتحقق.",

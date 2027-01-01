@@ -13,7 +13,7 @@ const EP2 = "https://fcm.googleapis.com/fcm/send/new-device";
 const EVENT_KINDS = ["event_open", "event_changed", "event_starting"];   // what a resident may choose under Events
 const ORDER = EVENT_KINDS.concat("event_todo", "booking_cancelled", "booking_soon", "pet_missing", "pet_seen", "pet_found", "parcel",
   "market_check", "market_ended", "borrow_request", "borrow_accepted", "borrow_declined", "borrow_due", "borrow_overdue", "borrow_check",
-  "home_member", "cat_report", "cat_vet_due", "cat_incident", "admin_pin", "admin_left", "admin_reports", "admin_moderation", "admin_full");
+  "home_member", "cat_report", "cat_vet_due", "cat_incident", "cat_problem", "admin_pin", "admin_left", "admin_reports", "admin_moderation", "admin_full");
 
 // NTK: the mark a notification's link carries (the contract's fixed example; only the server can check it)
 const MARK = "20270105-pet_missing-000102030405060708090a0b0c0d0e0f-11171f745be3999a990fd508e1d0b6041f71816c0858b7125874260e65444dde";

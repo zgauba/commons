@@ -97,10 +97,10 @@ begin
     k := k + 1;
   end loop;
 
-  -- every function in the database, not only the ones called above: these four alone name the new columns, and nobody reads the tables themselves
+  -- every function in the database, not only the ones called above: these alone name the new columns (CVP's two change the chip and show it to nobody), and nobody reads the tables themselves
   select string_agg(p.oid::regproc::text, ' ' order by p.proname) into v from pg_proc p
    where p.pronamespace in ('public'::regnamespace, 'jc_private'::regnamespace) and p.prosrc ~ '\mchip\M|chip_number|security_ref';
-  if v is distinct from 'jc_cat_programme jc_cat_register jc_cat_save jc_cat_station_save' then raise exception 'FAIL H12a functions naming the new columns: %', v; end if;
+  if v is distinct from 'jc_private.cat_vet_apply jc_private.cat_vet_undo jc_cat_programme jc_cat_register jc_cat_save jc_cat_station_save' then raise exception 'FAIL H12a functions naming the new columns: %', v; end if;
   select string_agg(p.oid::regproc::text, ' ' order by p.proname) into v from pg_proc p
    where p.pronamespace in ('public'::regnamespace, 'jc_private'::regnamespace) and p.prokind = 'f'
      and p.prorettype in ('public.jc_cats'::regtype, 'public.jc_cat_stations'::regtype);

@@ -80,7 +80,7 @@ function show(name, arg){
   current = name;
   jcHelp(helpKey());
   var refocus = jcFocusKeep();
-  jcBack(name === "myhome" && mhTab === "app" && appScreen ? function(){ appGo(appScreen === "digest" ? "notifications" : null); }   /* DIG-c1: one deeper */
+  jcBack(name === "myhome" && mhTab === "app" && appScreen ? function(){ appGo(null); }
     : name === "claim" && waiting.length ? function(){ goTop("waiting"); } : null, "back");
   VIEWS[name](arg);
   holdReload();
@@ -106,7 +106,7 @@ function appGo(screen, linked){
   jcSetUrl("tab=app" + (screen ? "#" + screen : ""));
   show("myhome");
   window.scrollTo(0, 0);
-  var t = !screen || (from === "digest" && el("appDigest")) ? el(APP_ROW[from]) : linked && screen === "feedback" ? el("fbBody") : document.querySelector("#view h1");
+  var t = !screen ? el(APP_ROW[from]) || (from && el("appPush")) : linked && screen === "feedback" ? el("fbBody") : document.querySelector("#view h1");
   if (!t) return;
   if (t.tagName === "H1") t.tabIndex = -1;
   t.focus();
@@ -279,7 +279,7 @@ var VIEWS = {
     var screen = mhTab === "app" ? appScreen : null;
     var head = function(k){ return '<h1>' + esc(jcT(k)) + '</h1>' + msgBox(); };
     if (screen) el("view").innerHTML =
-      screen === "notifications" ? head("wp_title") + pushHtml() + '<div class="section" id="digRow"></div>'
+      screen === "notifications" ? head("wp_title") + pushHtml()
       : screen === "digest" ? head("dig_title") + digHtml()
       : screen === "bar" ? head("mha_bar") + shellHtml()
       : screen === "theme" ? head("mha_theme") + themeHtml()
@@ -323,8 +323,9 @@ var VIEWS = {
     wireShell();
     wirePush();
     pushLoad();
-    if (screen === "notifications") dig.typed = "";   /* the code screen was left */
-    if (screen === "notifications" || screen === "digest") { digRowPaint(); digWire(); digLoad(); }
+    if (mhTab === "app" && screen !== "digest") dig.typed = "";   /* the code screen was left */
+    if (mhTab === "app" && (!screen || screen === "digest")) { digRowPaint(); digWire(); digLoad(); }
+    else if (!dig.st) digLoad();   /* read before the App list is opened, so its row is there from the start */
     /* WP-b: this device stops getting this person's pushes first (never blocks: 3 s at most) */
     on("signOut", function(){
       busy("signOut", true);
@@ -869,8 +870,7 @@ function wirePush(){
     /* an organizer kind this person can no longer choose (demoted since) is dropped: the server refuses the whole save
        with it. A section that is only switched off keeps its choices. */
     var cur = (pushSt.kinds || []).filter(function(k){
-      var m = PUSH_MODULES.filter(function(x){ return x.kinds.some(function(y){ return y.k === k && y.org; }); })[0];
-      return !m || jcPushOrg(m, me());
+      return PUSH_MODULES.every(function(m){ return m.kinds.every(function(x){ return x.k !== k || jcPushMay(m, x, me()); }); });
     }), sel;
     if (b.dataset.mod) {                 /* a module's heading: all of its kinds on, or (when all are on) all off */
       var g = pushGroups().filter(function(x){ return x.key === b.dataset.mod; })[0];

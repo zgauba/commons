@@ -154,6 +154,7 @@ const LAST_NINE = {   // kind → [title EN, title AR, text EN, text AR, address
   home_member: ["Your home", "منزلك", "Someone joined your home on Commons. Tap to see who.", "انضم شخص إلى منزلك على كومنز. اضغط لمعرفة من هو.", "/home/?tab=household"],
   cat_report: ["Cats", "القطط", "New cat report. Tap to open the reports.", "بلاغ جديد عن قطة. اضغط لفتح البلاغات.", "/cats/?tab=reports"],
   cat_incident: ["Cats", "القطط", "A road incident was logged. Tap to see it.", "سُجّل حادث طريق. اضغط لعرضه.", "/cats/?tab=log&kind=incident"],
+  cat_problem: ["Cats", "القطط", "A problem was flagged on a feeding visit. Tap to see it.", "أُبلغ عن مشكلة في زيارة إطعام. اضغط لعرضها.", "/cats/?tab=log&kind=problem"],   // CVP
   admin_pin: ["Organizer Tools", "أدوات المنظمين", "A home's pin looks wrong. Tap to check it.", "دبوس أحد المنازل يبدو غير صحيح. اضغط للتحقق منه.", "/admin/?open=health"],
   admin_left: ["Organizer Tools", "أدوات المنظمين", "Someone left a home. Tap to see what to do.", "غادر شخص أحد المنازل. اضغط لمعرفة المطلوب.", "/admin/?open=health"],
   admin_reports: ["Organizer Tools", "أدوات المنظمين", "Several reports about listings came in within an hour. Tap to check.", "وصلت عدة بلاغات عن إعلانات خلال ساعة. اضغط للتحقق.", "/marketplace/?tab=reports"],

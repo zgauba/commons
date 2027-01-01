@@ -1,4 +1,4 @@
-/* Strings pack: DIG-c1 (My Home → App → Notifications → Email Digest; docs/plans/DIG-c1-contract.md). EN in the first object,
+/* Strings pack: DIG-c1 (My Home → App → Email Digest; docs/plans/DIG-c1-contract.md). EN in the first object,
    the AR twin in the second. dig_s_* are the email's own section names (jc-email-send/digest.ts); a test compares them. */
 Object.assign(JC_STRINGS.en, {
     dig_title: "Email Digest",
@@ -44,8 +44,8 @@ Object.assign(JC_STRINGS.en, {
     dig_last: "One section has to stay on. To stop the email, press Turn Off.",
     dig_last_new: "One section has to stay on.",
     dig_loop_box: "Email me a digest",
-    dig_loop_change: "Change it or turn it off any time in My Home → App → Notifications → Email Digest.",
-    dig_loop_later: "No need to wait here: you can type the code later, in My Home → App → Notifications → Email Digest.",
+    dig_loop_change: "Change it or turn it off any time in My Home → App → Email Digest.",
+    dig_loop_later: "No need to wait here: you can type the code later, in My Home → App → Email Digest.",
     dig_off: "Turn Off", dig_off_ok: "Turned off. No more digests.", dig_on_ok: "Your digest is on."
 });
 Object.assign(JC_STRINGS.ar, {
@@ -92,7 +92,7 @@ Object.assign(JC_STRINGS.ar, {
     dig_last: "يجب أن يبقى قسم واحد مفعّلاً. لإيقاف الرسالة، اضغط «إيقاف».",
     dig_last_new: "يجب أن يبقى قسم واحد مفعّلاً.",
     dig_loop_box: "أرسلوا لي ملخصاً بالبريد",
-    dig_loop_change: "غيّره أو أوقفه في أي وقت من منزلي ← التطبيق ← الإشعارات ← الملخص بالبريد.",
-    dig_loop_later: "لا داعي للانتظار هنا: يمكنك كتابة الرمز لاحقاً من منزلي ← التطبيق ← الإشعارات ← الملخص بالبريد.",
+    dig_loop_change: "غيّره أو أوقفه في أي وقت من منزلي ← التطبيق ← الملخص بالبريد.",
+    dig_loop_later: "لا داعي للانتظار هنا: يمكنك كتابة الرمز لاحقاً من منزلي ← التطبيق ← الملخص بالبريد.",
     dig_off: "إيقاف", dig_off_ok: "تم الإيقاف. لن يصلك الملخص بعد الآن.", dig_on_ok: "تم تفعيل الملخص."
 });

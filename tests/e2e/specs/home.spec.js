@@ -941,7 +941,7 @@ test("jcSafeNext admits exactly the Cats links, a listing, and the ones the orga
   await stubBackend(page);
   await page.goto("./");
   const cat = "../cats/?cat=dddddddd-0000-4000-8000-000000000001";
-  const good = ["../cats/?report=1", "../cats/?tab=reports", "../cats/?tab=cats", "../cats/?tab=protocols", "../cats/?tab=log", "../cats/?tab=log&kind=incident", cat, "../admin/?open=health", "../admin/?open=households", "../marketplace/?tab=reports", "../marketplace/?listing=dddddddd-0000-4000-8000-000000000001"];
+  const good = ["../cats/?report=1", "../cats/?tab=reports", "../cats/?tab=cats", "../cats/?tab=protocols", "../cats/?tab=log", "../cats/?tab=log&kind=incident", "../cats/?tab=log&kind=problem", cat, "../admin/?open=health", "../admin/?open=households", "../marketplace/?tab=reports", "../marketplace/?listing=dddddddd-0000-4000-8000-000000000001"];
   expect(await page.evaluate((l) => l.map(jcSafeNext), good)).toEqual(good);
   const r = await page.evaluate((cat) => [
     cat + "&x=1", cat + "0", cat.slice(0, -1), "../cats/?tab=log&kind=visit", "../cats/?tab=protocols&kind=incident", "../cats/?tab=protocols&x=1", "../cats/?tab=cats&kind=incident", "../admin/?open=admins", "../admin/?open=health#eventadmin=x", "../admin/?open=households&x=1",

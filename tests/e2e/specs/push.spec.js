@@ -559,6 +559,7 @@ const SAYS = {
     ["New cat report", "About 5 minutes after a neighbour reports a cat. At most one an hour: later reports arrive together."],
     ["Vet due", "At about 09:00, a week before a date in the vet log and again on the day. Coordinators: every cat. Volunteers: cats at the stations you are on."],
     ["Road incident", "About 5 minutes after someone logs one from the last 48 hours. At most one an hour."],
+    ["Problem flagged on a visit", "About 5 minutes after someone flags a problem on a feeding visit. At most one an hour."],
     ["A home's pin needs checking", "About 5 minutes after a pin is flagged. Not again for the same home until its notice is resolved. At most one an hour."],
     ["Someone left a home", "About 5 minutes after. Not again for the same home until its notice is resolved. At most one an hour."],
     ["Reports spiking", "About 5 minutes after the 5th report about listings within an hour. At most once in 24 hours."],
@@ -588,6 +589,7 @@ const SAYS = {
     ["بلاغ جديد عن قطة", "بعد نحو 5 دقائق من إرسال أحد الجيران بلاغاً عن قطة. إشعار واحد في الساعة على الأكثر، والبلاغات اللاحقة تصل معاً."],
     ["موعد بيطري", "نحو الساعة 09:00، قبل أسبوع من الموعد المسجّل في السجل البيطري، ومرة أخرى في اليوم نفسه. للمنسّقين: كل القطط. للمتطوعين: قطط المحطات المسندة إليك."],
     ["حادث طريق", "بعد نحو 5 دقائق من تسجيل حادث وقع خلال آخر 48 ساعة. إشعار واحد في الساعة على الأكثر."],
+    ["مشكلة في زيارة إطعام", "بعد نحو 5 دقائق من الإبلاغ عن مشكلة في زيارة إطعام. إشعار واحد في الساعة على الأكثر."],
     ["دبوس منزل يحتاج إلى تحقق", "بعد نحو 5 دقائق من ظهور تنبيه على دبوس. ولا يتكرر للمنزل نفسه حتى يُغلق تنبيهه. إشعار واحد في الساعة على الأكثر."],
     ["غادر شخص أحد المنازل", "بعد المغادرة بنحو 5 دقائق. ولا يتكرر للمنزل نفسه حتى يُغلق تنبيهه. إشعار واحد في الساعة على الأكثر."],
     ["بلاغات كثيرة", "بعد نحو 5 دقائق من البلاغ الخامس عن إعلانات خلال ساعة. مرة واحدة كل 24 ساعة على الأكثر."],
@@ -614,14 +616,14 @@ for (const lang of ["en", "ar"]) {
     await openApp(page);
     if (lang === "ar") await page.locator("#langBtn").click();
     await expect(page.locator("#pushQuiet")).toHaveText(QUIET[lang]);
-    await expect(page.locator("#pushInfo .pushcount")).toHaveText(lang === "en" ? ["4 notifications", "2 notifications", "3 notifications", "1 notification", "2 notifications", "6 notifications", "1 notification", "3 notifications", "5 notifications"] : ["4 إشعارات", "إشعاران", "3 إشعارات", "إشعار واحد", "إشعاران", "6 إشعارات", "إشعار واحد", "3 إشعارات", "5 إشعارات"]);
+    await expect(page.locator("#pushInfo .pushcount")).toHaveText(lang === "en" ? ["4 notifications", "2 notifications", "3 notifications", "1 notification", "2 notifications", "6 notifications", "1 notification", "4 notifications", "5 notifications"] : ["4 إشعارات", "إشعاران", "3 إشعارات", "إشعار واحد", "إشعاران", "6 إشعارات", "إشعار واحد", "4 إشعارات", "5 إشعارات"]);
     await openGroups(page);
     expect(await listed(page, "#pushInfo")).toEqual(SAYS[lang]);
     await expect(page.locator("#pushInfo .sw, #pushKinds")).toHaveCount(0);              // only to read
     await inOrder(page, ["#pushOn", "#pushQuiet", "#pushInfo"]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
     await page.locator("#pushOn").click();
-    await expect(page.locator("#pushKinds button[data-kind]")).toHaveCount(27);
+    await expect(page.locator("#pushKinds button[data-kind]")).toHaveCount(28);
     await expect(page.locator("#pushTog-events")).toBeFocused();
     await expect(page.locator('.pushtog[aria-expanded="true"]')).toHaveCount(9);         // still open after Turn On
     await expect(page.locator("#pushKinds .pushcount")).toHaveText(Array(9).fill(lang === "en" ? "All on" : "كلها مفعّلة"));
@@ -792,6 +794,10 @@ const LEADS = {
     await expect(page.locator("#caTab_log")).toHaveAttribute("aria-selected", "true");
     await expect(page.locator("#view")).toContainText("Grey tabby");
     expect(asked.map((a) => a.p_kind)).toEqual(["incident"]); }],
+  "a problem flagged on a visit (CVP)": [["cats"], "cats/?tab=log&kind=problem", async (page, { asked }) => {
+    await expect(page.locator("#caTab_log")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#caLk_problem")).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => asked.map((a) => a.p_kind)).toEqual(["problem"]); }],
   "vet due, a coordinator": [["cats"], "cats/?tab=cats", async (page) => {
     await expect(page.locator("#caVetDueHead")).toHaveText("Vet Due");
     await expect(page.locator("#caVetDue [data-cat]")).toHaveText([/Mittens/, /Caramel/, /Shadow/]); }],
@@ -827,7 +833,7 @@ for (const [name, [scopes, address, there]] of Object.entries(LEADS)) for (const
   });
 }
 /* the role ended between the notification and the tap: the page a resident sees, nothing of the item, no error */
-for (const address of ["cats/?tab=reports", "cats/?tab=log&kind=incident", "cats/?tab=cats", "cats/?cat=" + CAT(1), "admin/?open=health", "admin/?open=households", "marketplace/?tab=reports"]) {
+for (const address of ["cats/?tab=reports", "cats/?tab=log&kind=incident", "cats/?tab=log&kind=problem", "cats/?tab=cats", "cats/?cat=" + CAT(1), "admin/?open=health", "admin/?open=households", "marketplace/?tab=reports"]) {
   test(`NTF-c: the tap when the role has ended opens the ordinary page: ${address.replace(/=d.*/, "=…")}`, async ({ page }) => {
     const { calls } = await tapSetup(page, [], CATS3);
     await tap(page, address, true);

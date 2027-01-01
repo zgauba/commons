@@ -104,9 +104,9 @@ test("HCR row 10: the shared fixes are all in, EN + AR", { tag: "@nobrowser" }, 
 test("NTF-a: Help lists every notification with the screen's own words, EN and AR", { tag: "@nobrowser" }, () => {
   const src = fs.readFileSync(path.join(ROOT, "assets/push.js"), "utf8").split("var JC_PUSH_MODULES = [")[1].split("\n];")[0];
   const kinds = [...src.matchAll(/\{ k: "([a-z_]+)"(, org: true)?/g)];
-  expect(kinds).toHaveLength(27);
+  expect(kinds).toHaveLength(28);
   // Help waits for launch (Zeeshan 2026-12-29): a kind may be missing from it only while the launch list names it. Empty this then
-  const later = ["admin_full"], list0 = fs.readFileSync(path.join(ROOT, "../docs/plans/LAUNCH-legal-help.md"), "utf8");
+  const later = ["admin_full", "cat_problem"], list0 = fs.readFileSync(path.join(ROOT, "../docs/plans/LAUNCH-legal-help.md"), "utf8");
   for (const k of later) expect(list0, k).toContain("`" + k + "`");
   for (const l of ["en", "ar"]) {
     const list = H.text.notifications[l].sections.find((x) => x.id === "kinds").b;
