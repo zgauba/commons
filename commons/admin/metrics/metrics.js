@@ -190,7 +190,7 @@ function notifications(d){
 }
 function kindTable(kinds, by){
   var two = '<th scope="col">' + esc(jcT("met_p_sent")) + '</th><th scope="col">' + esc(jcT("met_p_opened")) + '</th>';
-  return '<table class="numtable" aria-labelledby="' + by + '"><thead><tr><td rowspan="2"></td><th colspan="2" scope="colgroup">' + esc(jcT("met_p_7")) +
+  return '<table class="numtable" aria-labelledby="' + by + '"><colgroup></colgroup><colgroup span="2"></colgroup><colgroup span="2"></colgroup><thead><tr><td rowspan="2"></td><th colspan="2" scope="colgroup">' + esc(jcT("met_p_7")) +
     '</th><th colspan="2" scope="colgroup">' + esc(jcT("met_p_28")) + '</th></tr><tr>' + two + two + '</tr></thead><tbody>' +
     kinds.map(function(k){
       return '<tr><th scope="row" dir="auto">' + esc(kindName(k.kind)) + '</th>' +
