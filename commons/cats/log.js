@@ -7,13 +7,15 @@
      jc_cat_sighting_add;
    - the history lists (Activity tab, a station's, a cat's) → jc_cat_activity, 50 a page; Hide / Show again
      (coordinators, or the author for 24 h) → jc_cat_log_hide; coordinators link a sighting to a cat →
-     jc_cat_sighting_link. Every rule is the server's; the page only words it.
+     jc_cat_sighting_link; coordinators mark a flagged problem as solved, and take it back → jc_cat_problem_solve (CTG).
+     Every rule is the server's; the page only words it.
    CC-5: vet visits (vet.js) share the lists (kind "vet", chip Vet) and the Log activity screen (coordinators). */
 
 var vd = null;          /* the visit form's draft: { station_id, on, food, water, cleaned, headcount, unfamiliar, kittens, problemOn, problem, note, cats {id: true}, all, back } */
 var sd = null;          /* the sighting form's draft: { cat_id, desc, when, station_id, area_id, w (where.js), note, back } */
 var logs = {};          /* history lists by key ("all:<filter>", "st:<id>", "cat:<id>") → { items, more, loading, err } */
 var actKind = "all";    /* the Activity tab's chip */
+var actSolved = false;  /* CTG: the Problems list shows the solved ones instead */
 var stLogId = null;     /* the station whose history is open */
 var LOG_KINDS = ["all", "visit", "sighting", "problem", "unidentified", "incident", "vet"];   /* IM-4: incidents */
 var caMinis = { maps: [], obs: null };   /* the sightings' small maps (map.js jcMinisDraw); cats.js show() takes them down */
@@ -87,7 +89,9 @@ function logItem(it, mini){
     if (counts.length) h.push('<div>' + esc(counts.join(" · ")) + '</div>');
     var cats = Array.isArray(it.cats) ? it.cats : [];
     if (cats.length) h.push('<div class="head"><span class="meta">' + esc(jcT("ca_l_recognised")) + '</span>' + catLinks(cats) + '</div>');
-    if (typeof it.problem === "string" && it.problem) h.push('<p class="notice warn caProblem" dir="auto"><b>' + esc(jcT("ca_l_problem")) + ':</b> ' + esc(it.problem) + '</p>');
+    if (typeof it.problem === "string" && it.problem) h.push('<p class="notice' + (it.solved === true ? '' : ' warn') + ' caProblem" dir="auto"><b>' + esc(jcT("ca_l_problem")) + ':</b> ' + esc(it.problem) + '</p>');
+    if (it.solved === true) h.push('<div class="meta" data-solved>' + esc([jcT("ca_l_solved"), dateText(it.solved_on),
+      typeof it.solved_by === "string" && it.solved_by ? jcFmt("ca_l_by", { n: it.solved_by }) : ""].filter(Boolean).join(" · ")) + '</div>');   /* CTG */
   } else {
     var col = it.new_colony === true ? '<span class="chip" data-colony>' + esc(jcT("ca_s_colony")) + '</span>' : '';   /* IM-2 */
     if (hObj(it.cat)) h.push('<div class="head">' + hid + col + catLinks([it.cat]) + (it.linked === true ? '<span class="meta">' + esc(jcT("ca_l_linked")) + '</span>' : '') + '</div>');
@@ -110,6 +114,8 @@ function logItem(it, mini){
   if (it.kind === "incident") acts = acts.concat(incActs(it, off));                         /* IM-4: Edit · Mark Deceased */
   if (coord && it.kind === "sighting" && typeof it.description === "string" && it.description)
     acts.push('<button class="mini" type="button" data-llink="' + esc(it.id) + '"' + off + '>' + esc(jcT("ca_l_link")) + '</button>');
+  if (it.can_solve === true) acts.push('<button class="mini" type="button" data-lsolve="' + esc(it.id) + '" data-on="' + (it.solved === true ? "0" : "1") + '"' + off + '>' +
+    esc(jcT(it.solved === true ? "ca_l_unsolve" : "ca_l_solve")) + '</button>');                       /* CTG */
   if (can) acts.push('<button class="mini" type="button" data-lhide="' + esc(it.kind + ":" + it.id) + '" data-on="' + (it.hidden === true ? "0" : "1") + '"' + off + '>' +
     esc(jcT(it.hidden === true ? "ca_l_show" : "ca_l_hide")) + '</button>');
   if (acts.length) h.push('<div class="acts">' + acts.join("") + '</div>');
@@ -134,7 +140,7 @@ function logListBody(key){
   return err + jcEntriesHtml({ heading: head, items: L.items.map(function(it){
       var pin = (it.kind === "sighting" || it.kind === "incident") && finite(it.lat) && finite(it.lng);
       return logItem(it, pin && left-- > 0);
-    }), empty: jcT("ca_l_none"), emptyAttrs: 'data-lognone',
+    }), empty: jcT(key === "all:problem" ? "ca_l_none_problem" : key === "all:solved" ? "ca_l_none_solved" : "ca_l_none"), emptyAttrs: 'data-lognone',
     afterHtml: L.more ? '<div class="acts"><button class="btn ghost" type="button" data-lmore="' + esc(key) + '"' + (L.loading ? ' disabled' : '') + '>' + esc(jcT("ca_l_more")) + '</button></div>' : '' });
 }
 /* code review M3: a hide / show / link changes one entry in place — the person keeps their place, the pages already loaded
@@ -150,12 +156,15 @@ function logWrite(name, args, okKey, btn, after){                 /* after: run 
       var box = document.querySelector('.caLogBox[data-logkey="' + k + '"]');
       if (!box || !it) { delete logs[k]; return; }
       logs[k].items = logs[k].items.map(function(x){ return x.id === it.id && x.kind === it.kind ? it : x; });
+      /* CTG: marked or taken back, it leaves the list it no longer belongs to */
+      if (k === "all:problem" || k === "all:solved") logs[k].items = logs[k].items.filter(function(x){ return (x.solved === true) === (k === "all:solved"); });
       logPaint(k);
     });
     if (name === "jc_cat_log_hide") mapReset();                 /* IM-1: a hidden sighting leaves the map */
     if (after) after(d);
     jcShowOk(jcT(okKey));
-    var again = it && document.querySelector('.caLog[data-log="' + it.id + '"] ' + (name === "jc_cat_log_hide" ? "[data-lhide]" : name === "jc_cat_incident_mark_deceased" ? "[data-lhide], [data-iedit]" : "[data-llink]"));
+    var again = it && document.querySelector('.caLog[data-log="' + it.id + '"] ' + (name === "jc_cat_log_hide" ? "[data-lhide]" : name === "jc_cat_problem_solve" ? "[data-lsolve]" : name === "jc_cat_incident_mark_deceased" ? "[data-lhide], [data-iedit]" : "[data-llink]"));
+    if (!again && name === "jc_cat_problem_solve") again = el("caSolvedTog");      /* the entry left the list */
     if (again) again.focus();
   }, function(e){
     busy = false;
@@ -182,6 +191,10 @@ function logWire(root){
     var p = b.dataset.lhide.split(":");
     logWrite("jc_cat_log_hide", { p_kind: p[0], p_id: p[1], p_hidden: b.dataset.on === "1" }, b.dataset.on === "1" ? "ca_l_hidden_ok" : "ca_l_shown_ok", b,
       p[0] === "vet" ? logVetReload : null);
+  });
+  onClick("[data-lsolve]", function(b){                          /* CTG */
+    var yes = b.dataset.on === "1";
+    logWrite("jc_cat_problem_solve", { p_visit: b.dataset.lsolve, p_solved: yes }, yes ? "ca_l_solved_ok" : "ca_l_unsolved_ok", b);
   });
   onClick("[data-llink]", function(b){
     var s = root.querySelector('[data-lsel="' + b.dataset.llink + '"]');
@@ -210,10 +223,12 @@ function logTabHtml(){
     '<p class="help" id="caLogHelp">' + esc(jcT("ca_l_tab_help")) + (canEditCats() ? ' ' + esc(jcT("ca_l_tab_help_coord")) : '') + '</p>' +
     jcChipsHtml({ id: "caLogChips", prefix: "caLk_", label: jcT("ca_tab_log"), current: actKind,
       items: LOG_KINDS.map(function(k){ return { key: k, text: jcT("ca_lk_" + k) }; }) }) +
-    '<div id="caLogList">' + logBox("all:" + actKind) + '</div>';
+    '<div id="caLogList">' + logBox("all:" + (actKind === "problem" && actSolved ? "solved" : actKind)) + '</div>' +
+    (actKind === "problem" ? '<div class="acts"><button class="btn ghost" type="button" id="caSolvedTog">' + esc(jcT(actSolved ? "ca_l_show_unsolved" : "ca_l_show_solved")) + '</button></div>' : '');
 }
 function wireLogTab(){
-  jcChipsWire("caLogChips", "caLk_", function(k){ actKind = k; draw(); });
+  jcChipsWire("caLogChips", "caLk_", function(k){ actKind = k; actSolved = false; draw(); });
+  on("caSolvedTog", function(){ actSolved = !actSolved; draw(); el("caSolvedTog").focus(); });                 /* CTG */
   on("caLogAct", function(){ openVisit(null, { to: "log" }); });
   logWire();
 }

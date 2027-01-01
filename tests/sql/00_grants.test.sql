@@ -70,6 +70,7 @@ declare
     'jc_cat_photo_begin', 'jc_cat_photo_commit', 'jc_cat_photo_remove',
     -- CC-4 (Cats visits + sightings)
     'jc_cat_visit_add', 'jc_cat_sighting_add', 'jc_cat_activity', 'jc_cat_log_hide', 'jc_cat_sighting_link',
+    'jc_cat_problem_solve',                       -- CTG
     -- Pets admins mark missing
     'jc_admin_pet_missing_set',
     -- CC-5 (Cats vet log)

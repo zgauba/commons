@@ -22,9 +22,10 @@ function vetDone(list){
   return (Array.isArray(list) ? list : []).filter(function(k){ return VET_DONE.indexOf(k) >= 0; }).map(function(k){ return jcT("ca_vt_d_" + k); }).join(" · ");
 }
 function vetVacName(v, name){ return [lab("ca_vt_v_", VET_VAC, v), typeof name === "string" && name ? "\u2068" + name + "\u2069" : ""].filter(Boolean).join(" · "); }
-function vetDueText(due, overdue){
+/* visit: nothing was vaccinated, so the date is the next visit, not a dose (CTG) */
+function vetDueText(due, overdue, visit){
   var d = dateText(due);
-  return d ? jcFmt(overdue === true ? "ca_vt_due_past" : "ca_vt_due", { d: d }) : "";
+  return d ? jcFmt(overdue === true ? "ca_vt_due_past" : visit ? "ca_vt_due_visit" : "ca_vt_due", { d: d }) : "";
 }
 
 /* ---------- one entry in the Activity / cat lists (log.js logItem calls this) ---------- */
@@ -33,7 +34,7 @@ function vetItemHtml(it){
   if (it.shared === true) h.push('<div class="head"><span class="chip" data-vtshared>' + esc(jcT("ca_vt_shared_chip")) + '</span></div>');
   if (done) h.push('<div>' + esc(done) + '</div>');
   if (it.vaccine) h.push('<div>' + esc([vetVacName(it.vaccine, it.vaccine_name), vetDueText(it.next_due, it.overdue)].filter(Boolean).join(" · ")) + '</div>');
-  else if (it.next_due) h.push('<div>' + esc(vetDueText(it.next_due, it.overdue)) + '</div>');
+  else if (it.next_due) h.push('<div>' + esc(vetDueText(it.next_due, it.overdue, true)) + '</div>');
   var cats = Array.isArray(it.cats) ? it.cats : [];
   if (cats.length) h.push('<div class="head"><span class="meta">' + esc(jcT("ca_vt_cats_l")) + '</span>' + catLinks(cats) + '</div>');
   if (typeof it.invoice_no === "string" && it.invoice_no) h.push('<div dir="auto">' + esc(jcFmt("ca_vt_invoice_l", { n: it.invoice_no })) + '</div>');
@@ -81,6 +82,7 @@ function vetPlus5(d){
   var t = y + "-" + md;
   return jcIsDate(t) ? t : y + "-02-28";
 }
+function vetDueKey(w){ return w.done.vaccination ? "ca_vt_due_l" : "ca_vt_due_visit_l"; }
 function vetBack(){ var b = wd ? wd.back : null; wd = null; logBack(b || { to: "log" }); }
 function vetText(id, key, v, max, off, type){
   return '<label>' + esc(jcT(key)) + '<input type="' + (type || "text") + '" id="' + id + '" maxlength="' + max + '" dir="auto" autocomplete="off" value="' + esc(v) + '"' + off + '></label>';
@@ -103,7 +105,7 @@ function vetView(){
       jcPillsHtml({ id: "caVtVac", legend: jcT("ca_vt_vaccine"), attr: "data-vtvac", idPrefix: "caVtVac_", pressed: w.vaccine, off: off,
         items: VET_VAC.map(function(v){ return { value: v, text: jcT("ca_vt_v_" + v) }; }) }) +
       vetText("caVtVName", "ca_vt_vname", w.vname, 80, off) + '</div>' +
-    '<label>' + esc(jcT("ca_vt_due_l")) + '<input type="date" id="caVtDue" value="' + esc(w.due) + '"' + off + '></label>' +
+    '<label><span id="caVtDueL">' + esc(jcT(vetDueKey(w))) + '</span><input type="date" id="caVtDue" value="' + esc(w.due) + '"' + off + '></label>' +
     vetText("caVtInv", "ca_vt_inv", w.inv, 60, off) +
     '<label>' + esc(jcT("ca_vt_url")) + '<input type="url" id="caVtUrl" maxlength="500" inputmode="url" autocomplete="off" aria-describedby="caVtUrlHelp" value="' + esc(w.url) + '"' + off + '></label>' +
     '<p class="help" id="caVtUrlHelp">' + esc(jcT("ca_vt_url_help")) + '</p>' +
@@ -120,7 +122,7 @@ function vetView(){
   el("caVtDue").addEventListener("change", function(){ w.due = el("caVtDue").value; });
   each("[data-vtdone]", function(b){
     w.done[b.dataset.vtdone] = b.checked;
-    if (b.dataset.vtdone === "vaccination") el("caVtVacBox").hidden = !b.checked;
+    if (b.dataset.vtdone === "vaccination") { el("caVtVacBox").hidden = !b.checked; el("caVtDueL").textContent = jcT(vetDueKey(w)); }
     el("caVtSets").textContent = vetSets(w) ? jcT("ca_vt_sets_" + vetSets(w)) : "";
   }, "change");
   each("[data-vtvac]", function(b){

@@ -36,3 +36,5 @@
 /* a page's name is read in an emergency: whole, on as many lines as it needs, its label after it */
 #caPro b{white-space:normal; overflow:visible; overflow-wrap:anywhere}
 #caVtSets:empty{margin-top:-12px}   /* CVP: nothing to say takes no room; still there, so a screen reader hears the first text */
+/* CTG: the team note keeps the line breaks it was written with */
+#caTeam .desc{white-space:pre-line}
