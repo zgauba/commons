@@ -7,7 +7,7 @@ const { stubBackend, ok, raise, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN } = requir
 const { hubBackend, eventsBackend, petsBackend } = require("./backends");
 const { settle } = require("./settle");
 
-const NOW = "2026-12-23";                 // JC_CNS_VERSION: the version in force from 2026-12-26
+const NOW = "2027-01-01";                 // JC_CNS_VERSION: the version in force from 2027-01-04
 const FUTURE = "2099-01-01";
 const OWED = { needed: true, version: NOW, upcoming: null };
 const STALE = { needed: true, version: FUTURE, upcoming: null };          // the server wants a version this page doesn't know
@@ -243,7 +243,7 @@ for (const lang of ["en", "ar"]) {
     // this page knows the upcoming version (the constant is bumped when the version is listed)
     await page.route(/\/assets\/api\.js$/, async (route) => {
       const r = await route.fetch();
-      const body = (await r.text()).replace('var JC_CNS_VERSION = "2026-12-23";', 'var JC_CNS_VERSION = "' + FUTURE + '";');
+      const body = (await r.text()).replace('var JC_CNS_VERSION = "' + NOW + '";', 'var JC_CNS_VERSION = "' + FUTURE + '";');
       expect(body).toContain('var JC_CNS_VERSION = "' + FUTURE + '";');
       await route.fulfill({ response: r, body });
     });

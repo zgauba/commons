@@ -4,7 +4,7 @@ window.JC_LEGAL = window.JC_LEGAL || {};
 JC_LEGAL.terms = {
 en: [
 ["h1", "Terms of Use"],
-["p", "**Commons** (commons.ae) · Version 1.1 · Last updated: PUBLISH DATE"],
+["p", "**Commons** (commons.ae) · Version 1.1 · Last updated: 1 January 2027"],
 ["p", "These Terms apply from the date they are published."],
 ["p", "These are the rules for using Commons. You accept them when you tick the box on the join screen. If you do not agree with them, do not join."],
 ["p", "How your personal data is handled is set out separately, in the {{privacy}}."],
@@ -140,7 +140,7 @@ en: [
 
 ar: [
 ["h1", "شروط الاستخدام"],
-["p", "**كومنز** (commons.ae) · الإصدار 1.1 · آخر تحديث: تاريخ النشر"],
+["p", "**كومنز** (commons.ae) · الإصدار 1.1 · آخر تحديث: 1 يناير 2027"],
 ["p", "تسري هذه الشروط اعتباراً من تاريخ نشرها."],
 ["p", "هذه قواعد استخدام كومنز. تقبلها عندما تضع علامة في المربع على شاشة الانضمام. وإذا لم توافق عليها فلا تنضم."],
 ["p", "أما كيفية التعامل مع بياناتك الشخصية فمبيّنة بصورة منفصلة في {{privacy}}."],

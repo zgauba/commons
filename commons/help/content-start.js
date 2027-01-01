@@ -224,7 +224,7 @@ Object.assign(JC_HELP.text, {
               "Taps {{invite_yes}} on {{invite_title}}." ]],
             ["A home holds up to 4 members.", [
               "When it is full, a community admin has to approve the new person. They get in once approved.",
-              "Until then, their {{tab_my_home}} says {{mh_wait_label}}. {{mh_wait_btn}} there ends the request." ]],
+              "Until then, their {{tab_my_home}} says {{mh_wait_label}}. If they claim another home with {{mh_wait_btn}}, the request ends." ]],
             "Everyone already in the home can get a notification when someone joins: {{wp_kind_home_member}}. See [[notifications#kinds]].",
             ["To leave your home, open {{mh_tab_account}} and tap {{mh_leave}}.", [
               "You leave, not the home.",
@@ -339,7 +339,7 @@ Object.assign(JC_HELP.text, {
               "يضغط {{invite_yes}} في {{invite_title}}." ]],
             ["يتسع المنزل لأربعة أعضاء.", [
               "إذا امتلأ فيجب أن يوافق مشرف المجتمع على الشخص الجديد، ويدخل عند الموافقة.",
-              "حتى ذلك الحين يعرض {{tab_my_home}} لديه {{mh_wait_label}}. والضغط على {{mh_wait_btn}} هناك يُنهي الطلب." ]],
+              "حتى ذلك الحين يعرض {{tab_my_home}} لديه {{mh_wait_label}}. وإذا سجّل منزلاً آخر عبر {{mh_wait_btn}} ينتهي الطلب." ]],
             "يمكن أن يصل إشعار إلى كل من في المنزل عند انضمام شخص: {{wp_kind_home_member}}. انظر [[notifications#kinds]].",
             ["للخروج من منزلك افتح {{mh_tab_account}} واضغط {{mh_leave}}.", [
               "تخرج أنت لا المنزل.",
@@ -438,10 +438,10 @@ Object.assign(JC_HELP.text, {
             ["{{wp_mod_home}}:", [
               "{{wp_kind_home_member}}: About 5 minutes after they join." ]],
             ["{{feat_cats}}:", [
-              "{{wp_kind_cat_report}} (only for the Cats programme): About 5 minutes after a neighbour reports a cat. At most one an hour: later reports arrive together.",
-              "{{wp_kind_cat_vet_due}} (only for the Cats programme): At about 09:00, a week before a date in the vet log and again on the day. Coordinators: every cat. Volunteers: cats at the stations you are on.",
-              "{{wp_kind_cat_incident}} (only for the Cats programme): About 5 minutes after someone logs one from the last 48 hours. At most one an hour.",
-              "{{wp_kind_cat_problem}} (only for the Cats programme): About 5 minutes after someone flags a problem on a feeding visit. At most one an hour." ]],
+              "{{wp_kind_cat_report}} (only for the Cats programme and community admins): About 5 minutes after a neighbour reports a cat. At most one an hour: later reports arrive together.",
+              "{{wp_kind_cat_vet_due}} (only for the Cats programme and community admins): At about 09:00, a week before a date in the vet log and again on the day. Coordinators: every cat. Volunteers: cats at the stations you are on.",
+              "{{wp_kind_cat_incident}} (only for the Cats programme and community admins): About 5 minutes after someone logs one from the last 48 hours. At most one an hour.",
+              "{{wp_kind_cat_problem}} (only for Cats coordinators and community admins): About 5 minutes after someone flags a problem on a feeding visit. At most one an hour." ]],
             ["{{mh_organizer}}:", [
               "{{wp_kind_admin_pin}} (only for community admins): About 5 minutes after a pin is flagged. Not again for the same home until its notice is resolved. At most one an hour.",
               "{{wp_kind_admin_left}} (only for community admins): About 5 minutes after. Not again for the same home until its notice is resolved. At most one an hour.",
@@ -476,7 +476,7 @@ Object.assign(JC_HELP.text, {
             ["Each section has one switch that turns all of its notifications on or off.", [
               "The line under the section's name says how many are on." ]],
             "You can also switch single notifications.",
-            "Organizer notifications show only to organizers, and Cats notifications only to the Cats programme.",
+            "Organizer notifications show only to organizers, and Cats notifications only to the Cats programme and community admins.",
             "If you are given a role later, its notifications are switched on for you then, if notifications are on for one of your devices and you haven't switched everything off.",
             "{{wp_test}} sends a test to your devices." ]] ] },
         { id: "blocked", h: "If notifications are blocked", b: [
@@ -495,8 +495,8 @@ Object.assign(JC_HELP.text, {
               "If they are switched off: {{tab_my_home}} → {{mh_tab_app}} → {{wp_title}}.",
               "Tap {{ntb_dismiss}} to close it. A window warns that notifications won't work, and {{ntb_warn_go}} hides the card for good on this phone.",
               "On iPhone, Safari and the Home Screen app keep their own settings, so a card dismissed in Safari shows once more in the Home Screen app.",
-              "In Safari on iPhone, if Commons is already on the Home Screen of one of your devices, the card says notifications go to the Commons app there. Tap it for the steps to add it to this device too." ]],
-            ["While notifications are off on this device, a red bell with a slash shows at the top of every screen, just before the ? and language buttons, with the card or without it.", [
+              "In Safari on iPhone, if notifications are already on for another of your devices, the card says they go to the Commons app there. Tap it for the steps to add it to this device too." ]],
+            ["While notifications are off on this device, a red bell with a slash shows at the top of the app's main screens, just before the ? and language buttons, with the card or without it.", [
               "Tap it to see why notifications are off and where the steps are.",
               "The bell goes away when you turn notifications on." ]],
             ["News about an event or a pet also appears in {{hv2_fy}} as a news card.", [
@@ -583,10 +583,10 @@ Object.assign(JC_HELP.text, {
             ["{{wp_mod_home}}:", [
               "{{wp_kind_home_member}}: بعد انضمامه بنحو 5 دقائق." ]],
             ["{{feat_cats}}:", [
-              "{{wp_kind_cat_report}} (لبرنامج القطط فقط): بعد نحو 5 دقائق من إرسال أحد الجيران بلاغاً عن قطة. إشعار واحد في الساعة على الأكثر، والبلاغات اللاحقة تصل معاً.",
-              "{{wp_kind_cat_vet_due}} (لبرنامج القطط فقط): نحو الساعة 09:00، قبل أسبوع من الموعد المسجّل في السجل البيطري، ومرة أخرى في اليوم نفسه. للمنسّقين: كل القطط. للمتطوعين: قطط المحطات المسندة إليك.",
-              "{{wp_kind_cat_incident}} (لبرنامج القطط فقط): بعد نحو 5 دقائق من تسجيل حادث وقع خلال آخر 48 ساعة. إشعار واحد في الساعة على الأكثر.",
-              "{{wp_kind_cat_problem}} (لبرنامج القطط فقط): بعد نحو 5 دقائق من الإبلاغ عن مشكلة في زيارة إطعام. إشعار واحد في الساعة على الأكثر." ]],
+              "{{wp_kind_cat_report}} (لبرنامج القطط ومشرفي المجتمع فقط): بعد نحو 5 دقائق من إرسال أحد الجيران بلاغاً عن قطة. إشعار واحد في الساعة على الأكثر، والبلاغات اللاحقة تصل معاً.",
+              "{{wp_kind_cat_vet_due}} (لبرنامج القطط ومشرفي المجتمع فقط): نحو الساعة 09:00، قبل أسبوع من الموعد المسجّل في السجل البيطري، ومرة أخرى في اليوم نفسه. للمنسّقين: كل القطط. للمتطوعين: قطط المحطات المسندة إليك.",
+              "{{wp_kind_cat_incident}} (لبرنامج القطط ومشرفي المجتمع فقط): بعد نحو 5 دقائق من تسجيل حادث وقع خلال آخر 48 ساعة. إشعار واحد في الساعة على الأكثر.",
+              "{{wp_kind_cat_problem}} (لمنسّقي القطط ومشرفي المجتمع فقط): بعد نحو 5 دقائق من الإبلاغ عن مشكلة في زيارة إطعام. إشعار واحد في الساعة على الأكثر." ]],
             ["{{mh_organizer}}:", [
               "{{wp_kind_admin_pin}} (لمشرفي المجتمع فقط): بعد نحو 5 دقائق من ظهور تنبيه على دبوس. ولا يتكرر للمنزل نفسه حتى يُغلق تنبيهه. إشعار واحد في الساعة على الأكثر.",
               "{{wp_kind_admin_left}} (لمشرفي المجتمع فقط): بعد المغادرة بنحو 5 دقائق. ولا يتكرر للمنزل نفسه حتى يُغلق تنبيهه. إشعار واحد في الساعة على الأكثر.",
@@ -621,7 +621,7 @@ Object.assign(JC_HELP.text, {
             ["لكل قسم مفتاح واحد يشغّل كل إشعاراته أو يوقفها.", [
               "السطر تحت اسم القسم يبيّن كم إشعاراً منها مفعّل." ]],
             "ويمكنك تبديل كل إشعار على حدة.",
-            "تظهر إشعارات المنظّمين للمنظّمين فقط، وإشعارات القطط لبرنامج القطط فقط.",
+            "تظهر إشعارات المنظّمين للمنظّمين فقط، وإشعارات القطط لبرنامج القطط ومشرفي المجتمع فقط.",
             "إذا أُعطيت دوراً لاحقاً، تُفعَّل إشعاراته لك حينها، إذا كانت الإشعارات مفعّلة على أحد أجهزتك ولم تكن قد أوقفت كل الإشعارات.",
             "{{wp_test}} يرسل تجربة إلى أجهزتك." ]] ] },
         { id: "blocked", h: "إذا كانت الإشعارات محظورة", b: [
@@ -640,8 +640,8 @@ Object.assign(JC_HELP.text, {
               "إذا كانت متوقفة: {{tab_my_home}} ← {{mh_tab_app}} ← {{wp_title}}.",
               "اضغط {{ntb_dismiss}} لإغلاقها. تظهر نافذة تحذّر من أن الإشعارات لن تعمل، ثم يخفي {{ntb_warn_go}} البطاقة نهائياً على هذا الهاتف.",
               "على الآيفون، لكل من سفاري وتطبيق الشاشة الرئيسية إعداداته الخاصة، لذا تظهر البطاقة التي تجاهلتها في سفاري مرة أخرى في تطبيق الشاشة الرئيسية.",
-              "في سفاري على الآيفون، إذا كان كومنز على الشاشة الرئيسية في أحد أجهزتك، تخبرك البطاقة أن الإشعارات تصل إلى تطبيق كومنز هناك. اضغط عليها لترى خطوات إضافته إلى هذا الجهاز أيضًا." ]],
-            ["ما دامت الإشعارات متوقفة على هذا الجهاز، يظهر في أعلى كل شاشة جرس أحمر عليه خط مائل قبل زرّي ? واللغة، مع البطاقة أو من دونها.", [
+              "في سفاري على الآيفون، إذا كانت الإشعارات مفعّلة على جهاز آخر لك، تخبرك البطاقة أنها تصل إلى تطبيق كومنز هناك. اضغط عليها لترى خطوات إضافته إلى هذا الجهاز أيضًا." ]],
+            ["ما دامت الإشعارات متوقفة على هذا الجهاز، يظهر في أعلى الشاشات الرئيسية للتطبيق جرس أحمر عليه خط مائل قبل زرّي ? واللغة، مع البطاقة أو من دونها.", [
               "اضغط عليه لتعرف سبب توقف الإشعارات وأين الخطوات.",
               "يختفي الجرس عندما تفعّل الإشعارات." ]],
             ["تظهر أخبار الفعاليات والحيوانات الأليفة أيضاً في {{hv2_fy}} كبطاقة خبر.", [
@@ -704,8 +704,8 @@ Object.assign(JC_HELP.text, {
         { id: "neighbours", h: "What neighbours see", b: [
           ["ul", [
             "Some of this is about sections your community may not have switched on yet.",
-            ["On the community map: your house number, and nothing else.", [
-              "Your name is not shown on the map." ]],
+            ["On the community map and the homes list: your home's village, type, building and number, and its pin.", [
+              "Never your name." ]],
             ["Event sign-ups:", [
               "Signing your home up shows your home, what you pick from a list, your yes or no answers and your optional note to everyone in your community who opens that event.",
               "An answer you type is seen only by your household and the organizers.",
@@ -719,7 +719,7 @@ Object.assign(JC_HELP.text, {
         { id: "household", h: "What your household sees", b: [
           ["ul", [
             "The people in your home see each other's names.",
-            "A note an organizer adds to your home's event sign-up is shown to your household and nobody else." ]] ] },
+            "A note an organizer adds to your home's event sign-up is shown to your household and the event's organizers, never to neighbours." ]] ] },
         { id: "organizers", h: "What organizers see", b: [
           ["ul", [
             ["Your name is required so organizers and neighbours know who you are.", [
@@ -767,8 +767,8 @@ Object.assign(JC_HELP.text, {
         { id: "neighbours", h: "ما يراه الجيران", b: [
           ["ul", [
             "بعض ما يلي عن أقسام ربما لم يفعّلها مجتمعك بعد.",
-            ["على خريطة المجتمع: رقم منزلك ولا شيء غيره.", [
-              "لا يظهر اسمك على الخريطة." ]],
+            ["على خريطة المجتمع وقائمة المنازل: قرية منزلك ونوعه ومبناه ورقمه، ودبوسه.", [
+              "ولا يظهر اسمك أبداً." ]],
             ["التسجيل في الفعاليات:", [
               "تسجيل منزلك يُظهر منزلك وما تختاره من قائمة وإجاباتك بنعم أو لا وملاحظتك الاختيارية لكل من يفتح الفعالية في مجتمعك.",
               "الإجابة التي تكتبها بنفسك لا يراها إلا أهل منزلك والمنظّمون.",
@@ -782,7 +782,7 @@ Object.assign(JC_HELP.text, {
         { id: "household", h: "ما تراه أسرتك", b: [
           ["ul", [
             "يرى من في منزلك أسماء بعضهم بعضاً.",
-            "الملاحظة التي يضيفها المنظّم على تسجيل منزلك في فعالية تُعرض لأسرتك ولا يراها أحد غيرها." ]] ] },
+            "الملاحظة التي يضيفها المنظّم على تسجيل منزلك في فعالية تُعرض لأسرتك ولمنظّمي الفعالية، ولا يراها الجيران أبداً." ]] ] },
         { id: "organizers", h: "ما يراه المنظّمون", b: [
           ["ul", [
             ["اسمك مطلوب ليعرف المنظّمون والجيران من أنت.", [

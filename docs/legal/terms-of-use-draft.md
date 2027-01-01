@@ -7,7 +7,7 @@ Personal Data Protection Law (No. 45 of 2021), Cybercrimes Law (No. 34 of 2021),
 
 # Terms of Use
 
-**Commons** (commons.ae) · Version 1.1 · Last updated: PUBLISH DATE
+**Commons** (commons.ae) · Version 1.1 · Last updated: 1 January 2027
 
 These Terms apply from the date it is published.
 

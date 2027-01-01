@@ -126,24 +126,25 @@ Checked for MCO (2026-12-31): the switch is only for a super admin and no card n
 | Part | State |
 |---|---|
 | Privacy Policy P1–P8 (and H22's two facts) | Written, English, Arabic and the draft: version 1.2 |
-| Terms T1, T2 | Written: version 1.1. One more line changed while reading them against the app: section 12 said "remove a member from a home", and Remove now takes someone out of Commons. **Needs Zeeshan's yes** |
+| Terms T1, T2 | Written: version 1.1. One more line changed while reading them against the app: section 12 said "remove a member from a home", and Remove now takes someone out of Commons. Zeeshan: yes (2027-01-01) |
 | Help H1–H22 | Written where a page needed it. No change needed: H4, H8 to H13 (no step was untrue), H18, H20 |
 | The 21 card lines | In `frm.js` and `JC_INTRO`; Community 1 and 2 left out where homes are switched off |
-| Tests | Updated; only the parts that need no browser have run |
+| Tests | Updated and run; results in `docs/qa/lgh-review-2027-01-01.md` |
+| Every Help page read against the app | Done 2027-01-01: 24 corrections, listed in the same review |
 
 **Before it is published**
 
-1. **The date.** `PUBLISH DATE` / `تاريخ النشر` stands in both pages and both drafts (`commons/legal/content-*.js`, `docs/legal/*-draft.md`). `leg-pages.spec.js` stays red until the real date is in, on purpose.
+1. ~~The date~~: 1 January 2027, in both pages and both drafts.
 2. **The mail app's own Unsubscribe.** Not written in Help: it waits for the live proof (DIG-d). When it is proved, add one line to Notifications → Email Digest, EN and AR, and lift the check in `hlp-help.spec.js` ("DIG: Help says how…").
 3. **The injured-cat page in Jubail's Protocols**, before residents see the Cats card.
-4. **Every Help page looked at** in light and dark, EN and AR (above), and in the app.
+4. ~~Every Help page looked at~~ in light and dark, EN and AR: done 2027-01-01.
 
-**What the consent step needs** (not done here)
+**What the consent step needs** (done in LGH: `20270109100000_lgh_consent_1_2.sql`)
 
 - A new `JC_CNS_VERSION` in `commons/assets/api.js` (today `2026-12-23`): the new "Last updated" date.
 - One migration that adds rows to `jc_legal_versions` for **both** kinds, `join` and `home_location`, with that version and a `published` date a few days later (a UTC date: it changes at 04:00 in Abu Dhabi). Rehearsed on the copy, with a test slice like `s72_b5_consent_bump`.
 - Order: the migration first, then the app, and the app live before the `published` date.
-- Rollback: set `published` to 9999-12-31.
+- Rollback: `tests/sql/rollback/20270109100000_lgh_consent_1_2.down.sql` (never a far-future date: everyone would see a note about it).
 - The version strings in `cns-consent.spec.js`.
 - **Notice:** the Terms (section 17) promise 14 days' notice in the app for a change that matters, and the Policy (section 12) notice before a new company handles data. Mailtrap already sends the account emails. Done before residents are invited, only testers are affected.
 

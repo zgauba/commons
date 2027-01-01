@@ -4,7 +4,7 @@ Version 1.1, 2026-12-23: FBR-b's feedback contact, request audiences and contact
 Wording correction, 2026-12-25: §5, neighbours see pick-one and yes/no answers only (TAP). It describes sharing less, so no new consent version.
 Wording correction, 2026-12-28: §3, what stays on the device names the light or dark pick, and says what signing out really does (LGT-e). No new consent version.
 Version 1.2, DRAFT of 2027-01-01: lines P1 to P8 of docs/plans/LAUNCH-legal-help.md (Mailtrap, the email digest, place reports, notification
-totals, community cats, a member removed by an admin). PUBLISH DATE is filled in on the day it goes live. Mailtrap's own terms, privacy policy and
+totals, community cats, a member removed by an admin). Mailtrap's own terms, privacy policy and
 data processing addendum (effective 26 November 2026) were read on 2027-01-01.
 Written against the live JubailCommons database and the app as of 2026-12-18, and the official English text of
 UAE Federal Decree-Law No. 45 of 2021 (uaelegislation.gov.ae, read 2026-12-17).
@@ -17,7 +17,7 @@ Rule kept: present-tense facts, no promises about the future (CLAUDE.md, "PII on
 
 # Privacy Policy
 
-**Commons** (commons.ae) · Version 1.2 · Last updated: PUBLISH DATE
+**Commons** (commons.ae) · Version 1.2 · Last updated: 1 January 2027
 
 This policy applies from the date it is published.
 
@@ -241,7 +241,7 @@ marketing.
 | | A cat photo you sent, if a coordinator makes it that cat's photo. Never with your name or home |
 | | How many homes said the same about a place, and when. Never which home |
 | **Your household** | Your name, your household's sign-ups, bookings, pets and reports about your pets |
-| **Organizers in your community** (volunteer neighbours with a role) | Your name, or your email with most of it hidden, and your home, where their role needs it. Events organizers see sign-ups, answers and pins for their events and can download that list. Courts admins see which home booked, private or not. Pets and Cats coordinators see reports sent to them, the reporter's home and, if given, the WhatsApp number. Cats volunteers see open reports without the home or number. Marketplace admins see who reported a listing. Community admins see the list of homes and who holds roles |
+| **Organizers in your community** (volunteer neighbours with a role) | Your name, or your email with most of it hidden, and your home, where their role needs it. Events organizers see sign-ups, answers and pins for their events and can download that list. Courts admins see which home booked, private or not. Pets and Cats coordinators see reports sent to them, the reporter's home and, if given, the WhatsApp number. Cats volunteers see open reports without the home or number. Marketplace admins see the reason and note of a report on a listing, never who sent it. Community admins see the list of homes and who holds roles |
 | | Requests you send (a place, an event, an Info suggestion, an offer to help with Cats): Bookings admins, events organizers, community admins and Cats coordinators see the requests for their section, with your home. Only admins added by name see the contact you chose; someone who holds only the community code does not |
 | | Reports on places: community admins see what was reported, by how many homes, and any note or suggested pin. Never which home |
 | | In Community Cats: coordinators and volunteers see the team's note on a cat and who marked a problem as solved. Only coordinators and community admins see a cat's microchip number. A contact number on a page under Protocols is seen by everyone who can read that page: every neighbour, or only the programme |
@@ -335,7 +335,7 @@ withdrawn from open events; future court bookings are released; and your pets ar
 
 What stays: the home's entry; the fact that the home took part in past events; totals with no people in them; and the Cats programme's record, without your name. Emails already sent stay with the companies that sent them for the times in section 8.
 
-**If a community admin removes you.** Your place in the community and in your household, your name, settings, activity record, roles and digest, and any request to join a home go straight away, and your listings close. If you were the last member of your household, the paragraph above applies too. Your sign-in (email and password), the record of what you agreed to, and your devices and notification choices stay until the sign-in has not been used for 30 days; nothing is sent to those devices. You can delete the sign-in yourself before then, on the join screen. Feedback, pet sightings and reports you sent stay for their usual time (section 8).
+**If a community admin removes you.** Your place in the community and in your household, your name, settings, activity record, roles and digest, and any request to join a home go straight away, and your listings close. If you were the last member of your household, the paragraph above applies too. Your sign-in (email and password), the record of what you agreed to, your devices and notification choices, and your name on anything you logged for the Cats programme stay until the sign-in has not been used for 30 days; nothing is sent to those devices. You can delete the sign-in yourself before then, on the join screen. Feedback, pet sightings and reports you sent stay for their usual time (section 8).
 
 ## 10. Your rights
 

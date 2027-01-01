@@ -59,7 +59,7 @@ Object.assign(JC_HELP.text, {
             "If an organizer changes or removes your entry, you are told." ]] ] },
         { id: "event-night", h: "On the night", b: [
           ["ul", [
-            "The page refreshes every 2 minutes.",
+            "From 2 hours before the start until the end, the page refreshes every 2 minutes. An event in one place doesn't.",
             ["From 2 hours before the start, if the organizers turned it on, use {{ev_tab_mine}} to say:", [
               "Whether your home is {{ev_live_on}} or {{ev_live_off}} ({{ev_live_on_treats}} or {{ev_live_off_treats}} on a treats event).",
               "How much is left: {{ev_supply_3}}, {{ev_supply_2}}, {{ev_supply_1}} or {{ev_supply_0}}.",
@@ -139,7 +139,7 @@ Object.assign(JC_HELP.text, {
             "إذا غيّر منظّم تسجيلك أو أزاله فستُبلَّغ بذلك." ]] ] },
         { id: "event-night", h: "في ليلة الفعالية", b: [
           ["ul", [
-            "تتجدد الصفحة كل دقيقتين.",
+            "من ساعتين قبل البداية حتى النهاية تتجدد الصفحة كل دقيقتين، إلا في فعالية تُقام في مكان واحد.",
             ["من ساعتين قبل البداية، إذا فعّل المنظّمون ذلك، استخدم {{ev_tab_mine}} لتحدد:", [
               "هل منزلك {{ev_live_on}} أو {{ev_live_off}} ({{ev_live_on_treats}} أو {{ev_live_off_treats}} في فعالية الحلوى).",
               "كم تبقى لديك: {{ev_supply_3}} أو {{ev_supply_2}} أو {{ev_supply_1}} أو {{ev_supply_0}}.",
@@ -318,21 +318,22 @@ Object.assign(JC_HELP.text, {
             ["An alert appears at the top of Pets for everyone in your community.", [
               "It stays until you mark your pet found.",
               "Neighbours can get a notification too, and so can you when someone sends a sighting: [[notifications#kinds]]." ]],
-            ["{{pt_share}} copies a ready message for the pets WhatsApp group.", [
-              "Or pick any chat." ]] ]] ] },
+            ["To share it, go to {{pt_tab_sightings}} → {{pt_share}}:", [
+              "{{pt_wa_group}} copies a ready message and opens the pets WhatsApp group, if your community has one set.",
+              "{{pt_wa_any}} lets you pick any chat." ]] ]] ] },
         { id: "report-seeing", h: "If you see a missing pet", b: [
           ["ul", [
             "Open the pet and tap {{pt_sight}}.",
             ["It sends:", [
               "The time.",
-              "An optional note.",
-              "A location pin, if you choose." ]],
+              "A note, a location pin, or both. At least one is needed." ]],
             "Community members see sightings of a missing pet." ]],
           ["note", "Your name is never shown, and reports are deleted after 30 days."] ] },
         { id: "out-alone", h: "A pet out on its own", b: [
           ["ul", [
             "If you see a neighbour's pet out on its own, open it.",
-            "Tap the button that asks whether you saw it out on its own.",
+            ["Go to {{pt_tab_sightings}} and tap the button that asks whether you saw it out on its own.", [
+              "A pet marked {{pt_wanderer}} has no such button: it is known to roam." ]],
             ["Only its household and the pets admins see that.", [
               "Unless they report it missing within a day." ]] ]],
           ["note", "Your name is never shown."] ] },
@@ -378,21 +379,22 @@ Object.assign(JC_HELP.text, {
             ["يظهر تنبيه في أعلى الحيوانات الأليفة لكل من في مجتمعك.", [
               "يبقى حتى تعلّم حيوانك أنه وُجد.",
               "يمكن أن يصل إشعار إلى الجيران أيضاً، وإليك عندما يرسل أحدهم مشاهدة: [[notifications#kinds]]." ]],
-            ["يقوم {{pt_share}} بنسخ رسالة جاهزة لمجموعة واتساب للحيوانات.", [
-              "أو اختر أي محادثة." ]] ]] ] },
+            ["للمشاركة اذهب إلى {{pt_tab_sightings}} ← {{pt_share}}:", [
+              "ينسخ {{pt_wa_group}} رسالة جاهزة ويفتح مجموعة واتساب للحيوانات، إن كان لمجتمعك مجموعة محددة.",
+              "يتيح لك {{pt_wa_any}} اختيار أي محادثة." ]] ]] ] },
         { id: "report-seeing", h: "إذا رأيت حيواناً مفقوداً", b: [
           ["ul", [
             "افتح الحيوان واضغط {{pt_sight}}.",
             ["يرسل:", [
               "الوقت.",
-              "ملاحظة اختيارية.",
-              "علامة موقع، إن أردت." ]],
+              "ملاحظة أو علامة موقع أو كلتاهما. يلزم واحدة على الأقل." ]],
             "يرى أعضاء المجتمع مشاهدات الحيوان المفقود." ]],
           ["note", "لا يظهر اسمك أبداً، وتُحذف البلاغات بعد 30 يوماً."] ] },
         { id: "out-alone", h: "حيوان خارج المنزل وحده", b: [
           ["ul", [
             "إذا رأيت حيوان جار خارج المنزل وحده فافتحه.",
-            "اضغط الزر الذي يسأل هل رأيته خارج المنزل وحده.",
+            ["اذهب إلى {{pt_tab_sightings}} واضغط الزر الذي يسأل هل رأيته خارج المنزل وحده.", [
+              "الحيوان المحدد {{pt_wanderer}} ليس له هذا الزر، فهو معروف بتجوّله." ]],
             ["لا يرى ذلك إلا أهل منزله ومشرفو الحيوانات.", [
               "إلا إذا أبلغوا عن فقدانه خلال يوم." ]] ]],
           ["note", "لا يظهر اسمك أبداً."] ] },
@@ -454,7 +456,7 @@ Object.assign(JC_HELP.text, {
               "{{wp_kind_cat_vet_due}} covers the cats at the stations you are on. It opens the cat's page, with links to any others of yours that are due." ]],
             ["Want to help? On the {{ca_tab_cats}} tab, tap {{fbr_ca_volunteer}}.", [
               "Say when you're free and which area.",
-              "It goes to the Cats coordinators, who add you to the programme if it fits." ]] ]] ] },
+              "It goes to the Cats coordinators. If it fits, a community admin adds you to the programme." ]] ]] ] },
         { id: "coordinators", h: "For coordinators", b: [
           "Coordinators run the programme on the Cats page:",
           ["ul", [
@@ -466,7 +468,8 @@ Object.assign(JC_HELP.text, {
             "Residents' reports ({{ca_tab_reports}})." ]],
           "{{ca_vd_h}}, at the top of {{ca_tab_cats}}:",
           ["ul", [
-            "Every cat with a date in the vet log in the next 7 days, or overdue.",
+            ["Every cat with a date in the vet log in the next 7 days, or overdue.", [
+              "Cats marked missing, adopted, transferred or deceased are left out." ]],
             "A cat leaves the list when a later visit repeats the vaccine or the treatment.",
             "Commons can notify you a week before and on the day: {{wp_kind_cat_vet_due}}. See [[notifications#kinds]]." ]],
           "Problems flagged on feeding visits, in {{ca_tab_log}} → {{ca_lk_problem}}:",
@@ -482,11 +485,11 @@ Object.assign(JC_HELP.text, {
           "Pages in {{ca_tab_protocols}} → {{ca_pr_edit}}:",
           ["ul", [
             "For each page, choose who can read it: {{ca_pr_who_all}} or {{ca_pr_who_prog}}.",
-            "A page you hide is seen only by coordinators.",
+            "A page you hide is seen only by coordinators and community admins.",
             "Before you add someone's phone number, ask them. On a page for everyone, every neighbour sees it." ]],
           ["ul", [
             "Offers to volunteer: Organizer Tools → {{fbr_rq_title}}, linked at the top of {{ca_tab_areas}}.",
-            "That is the only part of Organizer Tools coordinators see. See [[organizers#programmes]]." ]] ] }
+            "Besides their own access, that is the only part of Organizer Tools coordinators see. See [[organizers#programmes]]." ]] ] }
       ],
       related: ["pets", "organizers"]
     },
@@ -530,7 +533,7 @@ Object.assign(JC_HELP.text, {
               "يشمل {{wp_kind_cat_vet_due}} قطط المحطات المسندة إليك. ويفتح صفحة القطة، وفيها روابط لقططك الأخرى التي حان موعدها." ]],
             ["تودّ المساعدة؟ في تبويب {{ca_tab_cats}} اضغط {{fbr_ca_volunteer}}.", [
               "قل متى تكون متاحاً وفي أي منطقة.",
-              "يصل طلبك إلى منسّقي القطط، فيضيفونك إلى البرنامج إن كان مناسباً." ]] ]] ] },
+              "يصل طلبك إلى منسّقي القطط، وإن كان مناسباً يضيفك مشرف المجتمع إلى البرنامج." ]] ]] ] },
         { id: "coordinators", h: "للمنسّقين", b: [
           "يدير المنسّقون البرنامج في صفحة القطط:",
           ["ul", [
@@ -542,7 +545,8 @@ Object.assign(JC_HELP.text, {
             "بلاغات السكان ({{ca_tab_reports}})." ]],
           "{{ca_vd_h}}، في أعلى {{ca_tab_cats}}:",
           ["ul", [
-            "كل قطة لها موعد في السجل البيطري خلال 7 أيام، أو فات موعدها.",
+            ["كل قطة لها موعد في السجل البيطري خلال 7 أيام، أو فات موعدها.", [
+              "لا تظهر القطط المسجّلة مفقودة أو متبنّاة أو منقولة أو نافقة." ]],
             "تخرج القطة من القائمة عندما تكرر زيارة لاحقة اللقاح أو العلاج.",
             "يمكن أن يرسل لك كومنز إشعاراً قبل الموعد بأسبوع وفي اليوم نفسه: {{wp_kind_cat_vet_due}}. انظر [[notifications#kinds]]." ]],
           "المشكلات المبلّغ عنها في زيارات الإطعام، في {{ca_tab_log}} ← {{ca_lk_problem}}:",
@@ -558,11 +562,11 @@ Object.assign(JC_HELP.text, {
           "الصفحات في {{ca_tab_protocols}} ← {{ca_pr_edit}}:",
           ["ul", [
             "اختر لكل صفحة من يقرؤها: {{ca_pr_who_all}} أو {{ca_pr_who_prog}}.",
-            "الصفحة التي تخفيها لا يراها إلا المنسّقون.",
+            "الصفحة التي تخفيها لا يراها إلا المنسّقون ومشرفو المجتمع.",
             "قبل أن تضيف رقم هاتف شخص، استأذنه. ففي صفحة للجميع يراه كل الجيران." ]],
           ["ul", [
             "عروض التطوع: أدوات المنظّم ← {{fbr_rq_title}}، ورابطها في أعلى {{ca_tab_areas}}.",
-            "وهذا الجزء الوحيد الذي يراه المنسّقون من أدوات المنظّم. انظر [[organizers#programmes]]." ]] ] }
+            "وهذا، إلى جانب صلاحيتهم الخاصة، الجزء الوحيد الذي يراه المنسّقون من أدوات المنظّم. انظر [[organizers#programmes]]." ]] ] }
       ],
       related: ["pets", "organizers"]
     }
@@ -593,7 +597,7 @@ Object.assign(JC_HELP.text, {
           "The same places as a list, with what each one's status means:",
           ["ul", [
             "{{cm_s_open}}: it is open.",
-            "{{cm_s_unconfirmed}}: nobody has confirmed it yet.",
+            "{{cm_s_unconfirmed}}: nobody has confirmed it yet, or two homes said it isn't open yet.",
             "{{cm_s_coming}}: it is planned.",
             "{{cm_s_closed_now}}: it is shut for a while." ]],
           "Seen something different? You need a home on Commons to report it:",
@@ -660,10 +664,10 @@ Object.assign(JC_HELP.text, {
             "ابحث برقم، واختر قرية، ورتّب حسب {{ev_sort_number}} أو {{sort_home}} أو {{sort_here}}.",
             "المنزل الذي لم ينضم إلى كومنز غير مدرج." ]] ] },
         { id: "places", h: "{{cm_tab_places}}", b: [
-          "الأماكن نفسها كقائمة، ومعنى حالة كل منها:",
+          "قائمة بالأماكن نفسها، ومعنى حالة كل منها:",
           ["ul", [
             "{{cm_s_open}}: المكان يعمل.",
-            "{{cm_s_unconfirmed}}: لم يؤكده أحد بعد.",
+            "{{cm_s_unconfirmed}}: لم يؤكده أحد بعد، أو قال منزلان إنه لم يفتح بعد.",
             "{{cm_s_coming}}: مخطّط له.",
             "{{cm_s_closed_now}}: مغلق لفترة." ]],
           "رأيت شيئاً مختلفاً؟ تحتاج إلى منزل في كومنز للإبلاغ:",
@@ -757,14 +761,14 @@ Object.assign(JC_HELP.text, {
           "{{mk_tab_borrow}} is for things neighbours will lend.",
           ["ul", [
             ["To lend something, tap {{mk_b_post}}.", [
-              "It stays up until you close it.",
-              "Every 6 months Commons asks whether you are still lending it." ]],
+              "Every 6 months Commons asks whether you are still lending it.",
+              "No answer in 14 days hides it until you answer. After 90 more days it closes." ]],
             ["To borrow:", [
               "Agree it with the lender first.",
               "Tap {{mk_b_ask}}, then {{mk_b_ask_go}}.",
               "The lender confirms once you've collected it. If they don't answer in 3 days, the request ends." ]],
-            ["Return it by the date you agreed (up to 90 days ahead).", [
-              "You and the lender both see the date. You get a reminder the day before." ]],
+            ["The lender can set a return date, up to 90 days ahead.", [
+              "If they do, you both see it and you get a reminder the day before." ]],
             ["Commons can notify you, if you have it turned on: [[notifications#kinds]].", [
               "When you lend: {{wp_kind_borrow_request}}, {{wp_kind_borrow_check}}",
               "When you borrow: {{wp_kind_borrow_accepted}}, {{wp_kind_borrow_declined}}, {{wp_kind_borrow_due}}, {{wp_kind_borrow_overdue}}." ]],
@@ -776,7 +780,7 @@ Object.assign(JC_HELP.text, {
             "Open it and tap {{mk_report}}.",
             "Choose why: {{mk_rr_banned}}, {{mk_rr_scam}}, {{mk_rr_offensive}}, {{mk_rr_wrong_info}} or {{mk_rr_other}}.",
             "Tap {{mk_report_go}}." ]],
-          ["note", "The poster never sees who reported it; Marketplace admins do. A listing reported by 3 homes is hidden until an admin looks at it."] ] },
+          ["note", "Neither the poster nor the Marketplace admins see who reported it. Admins see the reason and your note. A listing reported by 3 homes is hidden until an admin looks at it."] ] },
         { id: "organizers", h: "For organizers", b: [
           "Marketplace admins use the {{mk_tab_reports}} tab on the Marketplace page:",
           ["ul", [
@@ -835,14 +839,14 @@ Object.assign(JC_HELP.text, {
           "{{mk_tab_borrow}} للأشياء التي يعيرها الجيران.",
           ["ul", [
             ["لإعارة شيء اضغط {{mk_b_post}}.", [
-              "يبقى الإعلان حتى تغلقه.",
-              "كل 6 أشهر يسألك كومنز هل ما زلت تعيره." ]],
+              "كل 6 أشهر يسألك كومنز هل ما زلت تعيره.",
+              "إن لم ترد خلال 14 يوماً يُخفى حتى ترد، وبعد 90 يوماً أخرى يُغلق." ]],
             ["للاستعارة:", [
               "اتفق مع المُعير أولاً.",
               "اضغط {{mk_b_ask}} ثم {{mk_b_ask_go}}.",
               "يؤكد المُعير بعد أن تستلم الشيء. وإن لم يرد خلال 3 أيام ينتهي الطلب." ]],
-            ["أعده في التاريخ المتفق عليه (حتى 90 يوماً مقدماً).", [
-              "ترى أنت والمُعير التاريخ، ويصلك تذكير في اليوم السابق." ]],
+            ["يمكن للمُعير تحديد تاريخ للإعادة (حتى 90 يوماً مقدماً).", [
+              "إن حدّده تريانه كلاكما، ويصلك تذكير في اليوم السابق." ]],
             ["يمكن أن يرسل لك كومنز إشعاراً، إن كانت الإشعارات مفعّلة لديك: [[notifications#kinds]].", [
               "عندما تعير: {{wp_kind_borrow_request}}، {{wp_kind_borrow_check}}",
               "عندما تستعير: {{wp_kind_borrow_accepted}}، {{wp_kind_borrow_declined}}، {{wp_kind_borrow_due}}، {{wp_kind_borrow_overdue}}." ]],
@@ -854,7 +858,7 @@ Object.assign(JC_HELP.text, {
             "افتحه واضغط {{mk_report}}.",
             "اختر السبب: {{mk_rr_banned}} أو {{mk_rr_scam}} أو {{mk_rr_offensive}} أو {{mk_rr_wrong_info}} أو {{mk_rr_other}}.",
             "اضغط {{mk_report_go}}." ]],
-          ["note", "لا يرى صاحب الإعلان من أبلغ؛ أما مشرفو السوق فيرون. والإعلان الذي يبلّغ عنه 3 منازل يُخفى حتى ينظر فيه مشرف."] ] },
+          ["note", "لا يرى صاحب الإعلان ولا مشرفو السوق من أبلغ. يرى المشرفون السبب وملاحظتك. والإعلان الذي يبلّغ عنه 3 منازل يُخفى حتى ينظر فيه مشرف."] ] },
         { id: "organizers", h: "للمنظّمين", b: [
           "يستخدم مشرفو السوق تبويب {{mk_tab_reports}} في صفحة السوق:",
           ["ul", [

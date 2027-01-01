@@ -111,8 +111,9 @@ test("NTF-a: Help lists every notification with the screen's own words, EN and A
     // each group under the name it has on the screen: the section's own (JC_MOD_NAME), or its title (NTF-c)
     const names = Object.fromEntries([...fs.readFileSync(path.join(ROOT, "assets/api.js"), "utf8").match(/JC_MOD_NAME *= *\{([^}]*)\}/)[1].matchAll(/(\w+): "(\w+)"/g)].map((m) => [m[1], m[2]]));
     expect(list[1][1].map((g) => g[0])).toEqual([...src.matchAll(/\{ key: "(\w+)"[^\[]*?(?:title: "(\w+)")?, (?:roles|kinds): \[/g)].map((m) => `{{${m[2] || names[m[1]]}}}:`));
-    // whom it is for, where that isn't everyone: Cats volunteers aren't organizers, and Organizer Tools' own are for community admins (NTF-c)
-    const only = (k) => (k.startsWith("cat_") ? [" (only for the Cats programme)", " (لبرنامج القطط فقط)"] : k.startsWith("admin_") ? [" (only for community admins)", " (لمشرفي المجتمع فقط)"] : [" (only for organizers)", " (للمنظّمين فقط)"])[l === "en" ? 0 : 1];
+    // whom it is for, where that isn't everyone: Cats volunteers aren't organizers and don't get the flagged problem, community admins get every Cats kind (push_role_covers), and Organizer Tools' own are for community admins (NTF-c)
+    const only = (k) => (k === "cat_problem" ? [" (only for Cats coordinators and community admins)", " (لمنسّقي القطط ومشرفي المجتمع فقط)"] :
+      k.startsWith("cat_") ? [" (only for the Cats programme and community admins)", " (لبرنامج القطط ومشرفي المجتمع فقط)"] : k.startsWith("admin_") ? [" (only for community admins)", " (لمشرفي المجتمع فقط)"] : [" (only for organizers)", " (للمنظّمين فقط)"])[l === "en" ? 0 : 1];
     expect(said).toEqual(kinds.map(([, k, org]) => `{{wp_kind_${k}}}${org ? only(k) : ""}: ${S[l]["wp_when_" + k]}`));
     expect(JSON.stringify(list), l).toContain('["say","wp_quiet"]');
     for (const [slug, id] of [["bookings", "my-bookings"], ["pets", "missing"], ["marketplace", "my-listings"], ["marketplace", "borrow"],

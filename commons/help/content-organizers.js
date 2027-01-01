@@ -35,7 +35,7 @@ Object.assign(JC_HELP.text, {
             "They can't publish: an event organizer or a community admin does that.",
             "They see each signed-up home's house number, map pin and answers.",
             "They get access by opening a one-time link ({{adm_admins_link}}) and tapping {{acc_yes}}." ]],
-          ["note", "Their access ends 5 days after the event closes, or when a community admin removes them."] ] },
+          ["note", "Once the event closes they can only read and download its sign-ups, for 5 days. Then their access ends. A community admin can remove them sooner."] ] },
         { id: "module-admins", h: "Module admins", b: [
           ["say", "adm_ad_can_bookings"],
           ["say", "adm_ad_can_pets"],
@@ -156,7 +156,7 @@ Object.assign(JC_HELP.text, {
             "لا يستطيع النشر؛ ينشر منظّم فعاليات أو مشرف مجتمع.",
             "يرى رقم كل منزل مسجّل ودبوسه وإجاباته.",
             "يحصل على الصلاحية بفتح رابط يعمل مرة واحدة ({{adm_admins_link}}) ثم الضغط على {{acc_yes}}." ]],
-          ["note", "تنتهي صلاحيته بعد 5 أيام من إغلاق الفعالية، أو عندما يزيله مشرف المجتمع."] ] },
+          ["note", "بعد إغلاق الفعالية يمكنه قراءة تسجيلاتها وتنزيلها فقط لمدة 5 أيام، ثم تنتهي صلاحيته. ويمكن لمشرف المجتمع إزالته قبل ذلك."] ] },
         { id: "module-admins", h: "مشرفو الأقسام", b: [
           ["say", "adm_ad_can_bookings"],
           ["say", "adm_ad_can_pets"],
@@ -270,7 +270,7 @@ Object.assign(JC_HELP.text, {
             "Under {{ed_questions}}, tap {{ed_q_add}}.",
             ["Each question is {{ed_q_t_enum}}, {{ed_q_t_bool}} or {{ed_q_t_text}}.", [
               "It can be {{ed_q_req}}.",
-              "It can set the pin's ring colour or icon on the map.",
+              "A {{ed_q_t_enum}} question can set the pin's ring colour or icon on the map.",
               "At an event held at homes, neighbours can see {{ed_q_t_enum}} and {{ed_q_t_bool}} answers.",
               "Only the organizers and the home itself see a {{ed_q_t_text}}." ]],
             ["Ask only what the event needs.", [
@@ -291,7 +291,7 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             ["{{adm_su_hide}} it from the map and list.", [
               "It keeps its place." ]],
-            "{{adm_su_move_pin}}, for this event or everywhere.",
+            "{{adm_su_move_pin}}, for this event or everywhere (not for an event in one place).",
             "{{adm_su_spot_set}}, on events with numbered spots.",
             "Add a note only that household sees ({{adm_su_note}}).",
             "{{adm_su_withdraw}}." ]],
@@ -312,7 +312,7 @@ Object.assign(JC_HELP.text, {
               "Neighbours can report a home that looks done. The household is asked first, and the map changes only after 3 neighbours report." ]],
             "You can also change a home yourself under {{adm_signups}}.",
             "Pause sign-ups if you need to.",
-            "The event page refreshes every 2 minutes." ]] ] },
+            "From 2 hours before the start until the end, the event page refreshes every 2 minutes. An event in one place doesn't." ]] ] },
         { id: "close", h: "Close the event", b: [
           ["ul", [
             "When it is over, tap {{adm_close}}.",
@@ -348,7 +348,7 @@ Object.assign(JC_HELP.text, {
             "تحت {{ed_questions}} اضغط {{ed_q_add}}.",
             ["كل سؤال هو {{ed_q_t_enum}} أو {{ed_q_t_bool}} أو {{ed_q_t_text}}.", [
               "يمكن أن يكون {{ed_q_req}}.",
-              "يمكن أن يحدد لون حلقة الدبوس أو أيقونته على الخريطة.",
+              "سؤال {{ed_q_t_enum}} يمكن أن يحدد لون حلقة الدبوس أو أيقونته على الخريطة.",
               "في الفعاليات التي تقام في المنازل، يرى الجيران إجابات {{ed_q_t_enum}} و{{ed_q_t_bool}}.",
               "أما إجابات {{ed_q_t_text}} فلا يراها إلا المنظّمون وأهل المنزل." ]],
             ["اسأل عما تحتاجه الفعالية فقط.", [
@@ -369,7 +369,7 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             ["{{adm_su_hide}} من الخريطة والقائمة.", [
               "يحتفظ بمكانه." ]],
-            "{{adm_su_move_pin}}، لهذه الفعالية أو في كل مكان.",
+            "{{adm_su_move_pin}}، لهذه الفعالية أو في كل مكان (ليس في فعالية تُقام في مكان واحد).",
             "{{adm_su_spot_set}}، في الفعاليات ذات الأماكن المرقّمة.",
             "إضافة ملاحظة لا يراها إلا أهل ذلك المنزل ({{adm_su_note}}).",
             "{{adm_su_withdraw}}." ]],
@@ -390,7 +390,7 @@ Object.assign(JC_HELP.text, {
               "يمكن للجيران الإبلاغ عن منزل يبدو أنه انتهى. يُسأل أهل المنزل أولاً، ولا تتغير الخريطة إلا بعد أن يبلّغ 3 جيران." ]],
             "يمكنك أيضاً تغيير حالة منزل بنفسك تحت {{adm_signups}}.",
             "أوقف التسجيل إن احتجت.",
-            "تتجدد صفحة الفعالية كل دقيقتين." ]] ] },
+            "من ساعتين قبل البداية حتى النهاية تتجدد صفحة الفعالية كل دقيقتين، إلا في فعالية تُقام في مكان واحد." ]] ] },
         { id: "close", h: "إغلاق الفعالية", b: [
           ["ul", [
             "عندما تنتهي اضغط {{adm_close}}.",
@@ -459,7 +459,7 @@ Object.assign(JC_HELP.text, {
         { id: "section-names", h: "{{adm_mn_open}}", b: [
           ["ul", [
             ["say", "adm_row_names_d"],
-            "A community that renames a section keeps its own name everywhere, including in help pages that mention it by its usual name." ]] ] },
+            "If your community renames a section, the new name shows in the app. These help pages keep the usual name." ]] ] },
         { id: "modules", h: "{{adm_md_open}}", b: [
           ["ul", [
             ["say", "adm_row_modules_d"],
@@ -485,13 +485,16 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             ["{{adm_pl_t_check}} holds the reports that need you.", [
               "For a suggested pin, tap {{adm_pl_both}}, then {{adm_pl_use_pin}} or {{adm_pl_keep_pin}}.",
+              "If the place has no pin yet: {{adm_pl_see_spot}}, then {{adm_pl_use_pin}} or {{adm_pl_dismiss}}.",
               "You see what was reported, never which home sent it." ]],
             "{{adm_pl_t_all}} lists every place, and {{adm_pl_t_nopin}} those without a pin.",
-            "{{adm_pl_add}} adds one. {{adm_pl_set_status}} changes its status. {{adm_pl_remove}} takes it away, with the reports about it.",
+            ["{{adm_pl_add}} adds one. {{adm_ci_edit}} on a place changes its details or status.", [
+              "{{adm_pl_remove}}, in the same form, takes it away with the reports about it.",
+              "A court has {{adm_pl_set_status}} instead, and can't be removed here." ]],
             ["{{adm_pl_import}} adds many at once, from a .csv or .geojson file of up to 500 rows.", [
               "Give each place its own ref. The same ref again updates that place.",
               "Only its names and notes change, unless you choose {{adm_pl_imp_replace}}." ]],
-            "A new place from a developer's listing starts as {{cm_s_unconfirmed}}.",
+            "A new place from a developer's listing can't start as {{cm_s_open}}: it is saved as {{cm_s_unconfirmed}}.",
             "Courts come from Bookings. Change a court's name or pin there, with {{adm_pl_to_bookings}}.",
             "{{adm_pl_homes}} off: residents see places only, and no homes." ]],
           ["note", "Don't copy pins from Google Maps. Place them yourself, or use a source that allows it."] ] },
@@ -576,7 +579,7 @@ Object.assign(JC_HELP.text, {
         { id: "section-names", h: "{{adm_mn_open}}", b: [
           ["ul", [
             ["say", "adm_row_names_d"],
-            "المجتمع الذي يغيّر اسم قسم يحتفظ باسمه الخاص في كل مكان، ومنه صفحات المساعدة التي تذكره باسمه المعتاد." ]] ] },
+            "إذا غيّر مجتمعك اسم قسم يظهر الاسم الجديد في التطبيق، أما صفحات المساعدة هذه فتُبقي الاسم المعتاد." ]] ] },
         { id: "modules", h: "{{adm_md_open}}", b: [
           ["ul", [
             ["say", "adm_row_modules_d"],
@@ -602,13 +605,16 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             ["في {{adm_pl_t_check}} البلاغات التي تحتاجك.", [
               "للدبوس المقترح اضغط {{adm_pl_both}}، ثم {{adm_pl_use_pin}} أو {{adm_pl_keep_pin}}.",
+              "إن لم يكن للمكان دبوس بعد: {{adm_pl_see_spot}}، ثم {{adm_pl_use_pin}} أو {{adm_pl_dismiss}}.",
               "ترى ما أُبلغ عنه، ولا ترى أبداً أي منزل أرسله." ]],
             "يعرض {{adm_pl_t_all}} كل الأماكن، و{{adm_pl_t_nopin}} ما ليس له دبوس.",
-            "يضيف {{adm_pl_add}} مكاناً. ويغيّر {{adm_pl_set_status}} حالته. ويزيله {{adm_pl_remove}} مع البلاغات عنه.",
+            ["يضيف {{adm_pl_add}} مكاناً. ويغيّر {{adm_ci_edit}} بجانب المكان تفاصيله أو حالته.", [
+              "يزيله {{adm_pl_remove}} في النموذج نفسه مع البلاغات عنه.",
+              "للملعب زر {{adm_pl_set_status}} بدلاً من ذلك، ولا يمكن إزالته هنا." ]],
             ["يضيف {{adm_pl_import}} أماكن كثيرة دفعة واحدة، من ملف .csv أو .geojson فيه 500 صف على الأكثر.", [
               "أعطِ كل مكان رمز ref خاصاً به. وتكرار الرمز نفسه يحدّث ذلك المكان.",
               "تتغير أسماؤه وملاحظاته فقط، إلا إذا اخترت {{adm_pl_imp_replace}}." ]],
-            "المكان الجديد من قائمة مطوّر عقاري يبدأ بحالة {{cm_s_unconfirmed}}.",
+            "المكان الجديد من قائمة مطوّر عقاري لا يبدأ بحالة {{cm_s_open}}، بل يُحفظ بحالة {{cm_s_unconfirmed}}.",
             "الملاعب تأتي من الحجوزات. غيّر اسم الملعب أو دبوسه هناك عبر {{adm_pl_to_bookings}}.",
             "إذا أوقفت {{adm_pl_homes}} يرى السكان الأماكن فقط دون المنازل." ]],
           ["note", "لا تنسخ الدبابيس من خرائط جوجل. ضعها بنفسك، أو استخدم مصدراً يسمح بذلك."] ] },

@@ -1,4 +1,4 @@
-/* LEG: the Privacy Policy text, EN + AR. Source: docs/legal/privacy-policy-draft.md (draft 3, 2026-12-18; version 1.1, 2026-12-23; section 5 wording, 2026-12-25; parcel alerts, 2026-12-26; what stays on the device, 2026-12-28; version 1.2, DRAFT of 2027-01-01: PUBLISH DATE in both languages is filled in on the day it goes live, see docs/plans/LAUNCH-legal-help.md); keep in step
+/* LEG: the Privacy Policy text, EN + AR. Source: docs/legal/privacy-policy-draft.md (draft 3, 2026-12-18; version 1.1, 2026-12-23; section 5 wording, 2026-12-25; parcel alerts, 2026-12-26; what stays on the device, 2026-12-28; version 1.2, 2027-01-01, see docs/plans/LAUNCH-legal-help.md); keep in step
    (leg-pages.spec.js compares the section headings). Blocks: ["h2"|"h3"|"p", text], ["ul", [text…]],
    ["t", [column heads], [[cells…]…]]. Inline: **bold**, {{terms}} / {{privacy}} links; email addresses become links.
    The in-force date is a placeholder for Zeeshan to fill (LEG-contract.md). Backups wording from #113. */
@@ -6,7 +6,7 @@ window.JC_LEGAL = window.JC_LEGAL || {};
 JC_LEGAL.privacy = {
 en: [
 ["h1", "Privacy Policy"],
-["p", "**Commons** (commons.ae) · Version 1.2 · Last updated: PUBLISH DATE"],
+["p", "**Commons** (commons.ae) · Version 1.2 · Last updated: 1 January 2027"],
 ["p", "This policy applies from the date it is published."],
 ["p", "This policy says what Commons keeps about you, why, who can see it, which companies handle it, where it goes and how long it stays. It applies to commons.ae and every community on it, including Jubail Commons."],
 ["p", "It is written to meet the UAE's personal data protection law (Federal Decree-Law No. 45 of 2021)."],
@@ -152,7 +152,7 @@ en: [
 ["", "A cat photo you sent, if a coordinator makes it that cat's photo. Never with your name or home"],
 ["", "How many homes said the same about a place, and when. Never which home"],
 ["**Your household**", "Your name, your household's sign-ups, bookings, pets and reports about your pets"],
-["**Organizers in your community** (volunteer neighbours with a role)", "Your name, or your email with most of it hidden, and your home, where their role needs it. Events organizers see sign-ups, answers and pins for their events and can download that list. Courts admins see which home booked, private or not. Pets and Cats coordinators see reports sent to them, the reporter's home and, if given, the WhatsApp number. Cats volunteers see open reports without the home or number. Marketplace admins see who reported a listing. Community admins see the list of homes and who holds roles"],
+["**Organizers in your community** (volunteer neighbours with a role)", "Your name, or your email with most of it hidden, and your home, where their role needs it. Events organizers see sign-ups, answers and pins for their events and can download that list. Courts admins see which home booked, private or not. Pets and Cats coordinators see reports sent to them, the reporter's home and, if given, the WhatsApp number. Cats volunteers see open reports without the home or number. Marketplace admins see the reason and note of a report on a listing, never who sent it. Community admins see the list of homes and who holds roles"],
 ["", "Requests you send (a place, an event, an Info suggestion, an offer to help with Cats): Bookings admins, events organizers, community admins and Cats coordinators see the requests for their section, with your home. Only admins added by name see the contact you chose; someone who holds only the community code does not"],
 ["", "Reports on places: community admins see what was reported, by how many homes, and any note or suggested pin. Never which home"],
 ["", "In Community Cats: coordinators and volunteers see the team's note on a cat and who marked a problem as solved. Only coordinators and community admins see a cat's microchip number. A contact number on a page under Protocols is seen by everyone who can read that page: every neighbour, or only the programme"],
@@ -223,7 +223,7 @@ en: [
 ["p", "Deleting your account (My Home → Account) removes your sign-in, your name, your settings, your notification devices, your digest and your place in your household, straight away. Within a day, your listings close and any WhatsApp number you gave on a listing or a report is deleted. A number on a parcel alert goes straight away."],
 ["p", "If you were the last member of your household, then also: your event answers and notes are cleared and your home is withdrawn from open events; future court bookings are released; and your pets are removed."],
 ["p", "What stays: the home's entry; the fact that the home took part in past events; totals with no people in them; and the Cats programme's record, without your name. Emails already sent stay with the companies that sent them for the times in section 8."],
-["p", "**If a community admin removes you.** Your place in the community and in your household, your name, settings, activity record, roles and digest, and any request to join a home go straight away, and your listings close. If you were the last member of your household, the paragraph above applies too. Your sign-in (email and password), the record of what you agreed to, and your devices and notification choices stay until the sign-in has not been used for 30 days; nothing is sent to those devices. You can delete the sign-in yourself before then, on the join screen. Feedback, pet sightings and reports you sent stay for their usual time (section 8)."],
+["p", "**If a community admin removes you.** Your place in the community and in your household, your name, settings, activity record, roles and digest, and any request to join a home go straight away, and your listings close. If you were the last member of your household, the paragraph above applies too. Your sign-in (email and password), the record of what you agreed to, your devices and notification choices, and your name on anything you logged for the Cats programme stay until the sign-in has not been used for 30 days; nothing is sent to those devices. You can delete the sign-in yourself before then, on the join screen. Feedback, pet sightings and reports you sent stay for their usual time (section 8)."],
 
 ["h2", "10. Your rights"],
 ["p", "Under UAE law you can ask us, free of charge:"],
@@ -262,7 +262,7 @@ en: [
 
 ar: [
 ["h1", "سياسة الخصوصية"],
-["p", "**كومنز** (commons.ae) · الإصدار 1.2 · آخر تحديث: تاريخ النشر"],
+["p", "**كومنز** (commons.ae) · الإصدار 1.2 · آخر تحديث: 1 يناير 2027"],
 ["p", "تسري هذه السياسة اعتباراً من تاريخ نشرها."],
 ["p", "توضح هذه السياسة ما الذي يحتفظ به كومنز عنك، ولماذا، ومن يستطيع رؤيته، وأي الشركات تعالجه، وأين يُنقل، ومدة بقائه. وهي تسري على commons.ae وعلى كل مجتمع فيه، ومنها جبيل كومنز."],
 ["p", "كُتبت هذه السياسة بما يتوافق مع قانون حماية البيانات الشخصية في دولة الإمارات (المرسوم بقانون اتحادي رقم 45 لسنة 2021)."],
@@ -408,7 +408,7 @@ ar: [
 ["", "صورة قطة أرسلتها، إذا جعلها المنسّق صورة تلك القطة. ولا تظهر أبداً مع اسمك أو منزلك"],
 ["", "كم منزلاً قال الأمر نفسه عن مكان، ومتى. ولا يرون أبداً أي منزل"],
 ["**أسرتك**", "اسمك، وتسجيلات أسرتك وحجوزاتها وحيواناتها الأليفة والبلاغات عن حيواناتك"],
-["**المنظّمون في مجتمعك** (جيران متطوعون لديهم دور)", "اسمك، أو بريدك مع إخفاء معظمه، ومنزلك، حيث يحتاج دورهم إلى ذلك. يرى منظّمو الفعاليات التسجيلات والإجابات والدبابيس لفعالياتهم ويمكنهم تنزيل تلك القائمة. ويرى مديرو الملاعب أي منزل حجز، خاصاً كان أم لا. ويرى منسّقو الحيوانات الأليفة والقطط البلاغات المرسلة إليهم ومنزل المُبلِّغ ورقم واتساب إن وُجد. ويرى متطوعو القطط البلاغات المفتوحة دون المنزل أو الرقم. ويرى مديرو السوق من أبلغ عن إعلان. ويرى مديرو المجتمع قائمة المنازل ومن يحمل الأدوار"],
+["**المنظّمون في مجتمعك** (جيران متطوعون لديهم دور)", "اسمك، أو بريدك مع إخفاء معظمه، ومنزلك، حيث يحتاج دورهم إلى ذلك. يرى منظّمو الفعاليات التسجيلات والإجابات والدبابيس لفعالياتهم ويمكنهم تنزيل تلك القائمة. ويرى مديرو الملاعب أي منزل حجز، خاصاً كان أم لا. ويرى منسّقو الحيوانات الأليفة والقطط البلاغات المرسلة إليهم ومنزل المُبلِّغ ورقم واتساب إن وُجد. ويرى متطوعو القطط البلاغات المفتوحة دون المنزل أو الرقم. ويرى مديرو السوق سبب البلاغ عن إعلان وملاحظته، ولا يرون أبداً من أرسله. ويرى مديرو المجتمع قائمة المنازل ومن يحمل الأدوار"],
 ["", "الطلبات التي ترسلها (مكان، فعالية، اقتراح معلومة، عرض المساعدة في القطط): يرى مشرفو الحجوزات ومنظّمو الفعاليات ومشرفو المجتمع ومنسّقو القطط طلبات قسمهم مع منزلك. ولا يرى طريقة التواصل التي اخترتها إلا المشرفون المضافون بالاسم، لا من يحمل رمز المجتمع فقط"],
 ["", "البلاغات عن الأماكن: يرى مشرفو المجتمع ما أُبلغ عنه وعدد المنازل وأي ملاحظة أو دبوس مقترح. ولا يرون أبداً أي منزل"],
 ["", "في قطط المجتمع: يرى المنسّقون والمتطوعون ملاحظة الفريق عن القطة ومن حدد مشكلة كمحلولة. ولا يرى رقم شريحة القطة إلا المنسّقون ومشرفو المجتمع. ورقم التواصل في صفحة من صفحات الإرشادات يراه كل من يستطيع قراءة تلك الصفحة: كل الجيران، أو البرنامج فقط"],
@@ -479,7 +479,7 @@ ar: [
 ["p", "حذف حسابك (منزلي ← الحساب) يزيل فوراً تسجيل دخولك واسمك وإعداداتك وأجهزة إشعاراتك وملخصك بالبريد ومكانك في أسرتك. وخلال يوم تُغلق إعلاناتك ويُحذف أي رقم واتساب قدّمته في إعلان أو بلاغ. أما الرقم في تنبيه طرد فيُحذف فوراً."],
 ["p", "وإذا كنت آخر فرد في أسرتك فيُمسح أيضاً: إجاباتك وملاحظاتك في الفعاليات ويُسحب منزلك من الفعاليات المفتوحة؛ وتُلغى حجوزات الملاعب القادمة؛ وتُزال حيواناتك الأليفة."],
 ["p", "ما يبقى: بيان المنزل؛ وأن المنزل شارك في فعاليات سابقة؛ وإجماليات لا أشخاص فيها؛ وسجل برنامج القطط، دون اسمك. وتبقى الرسائل التي أُرسلت لدى الشركات التي أرسلتها للمدد الواردة في القسم 8."],
-["p", "**إذا أزالك مدير المجتمع.** يزول فوراً مكانك في المجتمع وفي أسرتك، واسمك وإعداداتك وسجل نشاطك وأدوارك وملخصك بالبريد، وأي طلب للانضمام إلى منزل، وتُغلق إعلاناتك. وإذا كنت آخر فرد في أسرتك فتنطبق الفقرة أعلاه أيضاً. أما حساب دخولك (البريد وكلمة المرور) وسجل ما وافقت عليه وأجهزتك وخيارات إشعاراتك فتبقى حتى يمر 30 يوماً دون استخدام الحساب، ولا يُرسل شيء إلى تلك الأجهزة. ويمكنك حذف حساب الدخول بنفسك قبل ذلك من شاشة الانضمام. وتبقى الملاحظات ومشاهدات الحيوانات والبلاغات التي أرسلتها للمدة المعتادة لكل منها (القسم 8)."],
+["p", "**إذا أزالك مدير المجتمع.** يزول فوراً مكانك في المجتمع وفي أسرتك، واسمك وإعداداتك وسجل نشاطك وأدوارك وملخصك بالبريد، وأي طلب للانضمام إلى منزل، وتُغلق إعلاناتك. وإذا كنت آخر فرد في أسرتك فتنطبق الفقرة أعلاه أيضاً. أما حساب دخولك (البريد وكلمة المرور) وسجل ما وافقت عليه وأجهزتك وخيارات إشعاراتك واسمك على ما سجّلته لبرنامج القطط فتبقى حتى يمر 30 يوماً دون استخدام الحساب، ولا يُرسل شيء إلى تلك الأجهزة. ويمكنك حذف حساب الدخول بنفسك قبل ذلك من شاشة الانضمام. وتبقى الملاحظات ومشاهدات الحيوانات والبلاغات التي أرسلتها للمدة المعتادة لكل منها (القسم 8)."],
 
 ["h2", "10. حقوقك"],
 ["p", "بموجب قانون الإمارات يمكنك أن تطلب منا، مجاناً:"],
