@@ -177,23 +177,28 @@ function jcTabBar(root, active, cfg){
    selected tab. Keys: ←/→ (mirrored in right-to-left), Home/End; selection follows focus. One tab
    is in the Tab order (roving tabindex). prefix + key = each tab's id. */
 function jcTabsHtml(prefix, keys, selected, labelOf, name, panelId){
-  return '<div class="subtabs" role="tablist" aria-label="' + esc(name) + '">' + keys.map(function(k){
+  return '<div class="pinrow">' + jcPinBack() + '<div class="pintabs"><div class="subtabs" role="tablist" aria-label="' + esc(name) + '">' + keys.map(function(k){
     var on = k === selected;
     return '<button type="button" role="tab" id="' + esc(prefix + k) + '" aria-selected="' + on + '"' +
       ' aria-controls="' + esc(panelId) + '" tabindex="' + (on ? 0 : -1) + '">' + esc(labelOf(k)) + '</button>';
-  }).join("") + '</div>';
+  }).join("") + '</div><span class="tabscroll" aria-hidden="true" hidden><i></i></span></div></div>';
 }
 /* A row wider than the screen (Organizer Tools, Cats: admin UI review G2): the selected tab scrolls fully into view,
-   and a fade marks each edge with more tabs past it (.more-start / .more-end, logical: mirrored in Arabic).
+   a fade marks each edge with more tabs past it (.more-start / .more-end, logical: mirrored in Arabic), and a thin bar
+   under the row shows how much there is and where you are (PIN).
    Only the row scrolls, never the page. */
 function jcTabsOverflow(row){
   if (!row || !row.classList.contains("subtabs")) return;
-  var ro = window.ResizeObserver ? new ResizeObserver(edges) : null;
+  var ro = window.ResizeObserver ? new ResizeObserver(edges) : null, bar = row.parentNode.querySelector(".tabscroll");
   function edges(){
     if (!row.isConnected) { if (ro) ro.disconnect(); return; }   /* the row was redrawn: let this one go */
     var max = row.scrollWidth - row.clientWidth, pos = Math.abs(row.scrollLeft);   /* scrollLeft is ≤ 0 in right-to-left */
     row.classList.toggle("more-start", max > 1 && pos > 1);
     row.classList.toggle("more-end", max > 1 && pos < max - 1);
+    if (!bar) return;
+    bar.hidden = max <= 1;
+    bar.firstChild.style.width = 100 * row.clientWidth / row.scrollWidth + "%";
+    bar.firstChild.style.insetInlineStart = 100 * pos / row.scrollWidth + "%";
   }
   var sel = row.querySelector('[aria-selected="true"]');
   if (sel && row.scrollWidth > row.clientWidth) {
@@ -203,7 +208,7 @@ function jcTabsOverflow(row){
   }
   edges();
   row.addEventListener("scroll", edges, { passive: true });
-  if (ro) ro.observe(row);
+  if (ro) { ro.observe(row); for (var i = 0; i < row.children.length; i++) ro.observe(row.children[i]); }   /* wider tabs in the same row: larger text */
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(edges);   /* a late font widens the tabs */
 }
 function jcTabPanel(prefix, selected, panelId){
@@ -212,8 +217,10 @@ function jcTabPanel(prefix, selected, panelId){
 function jcTabsWire(prefix, keys, pick){
   jcTabsOverflow(el(prefix + keys[0]) && el(prefix + keys[0]).parentNode);
   function go(k){
+    var stuck = document.querySelector(".pinrow.stuck");
     pick(k);                                       /* a click on the selected tab still redraws (as before) */
-    if (el(prefix + k)) el(prefix + k).focus();   /* the row was redrawn: keyboard focus stays on the tab */
+    if (stuck) jcPinTop();                         /* switched from far down a list: the new tab opens at its top */
+    if (el(prefix + k)) el(prefix + k).focus({ preventScroll: !!stuck });   /* the row was redrawn: keyboard focus stays on the tab */
   }
   keys.forEach(function(k, i){
     var b = el(prefix + k);
@@ -233,7 +240,76 @@ function jcTabsWire(prefix, keys, pick){
       if (j !== i) go(keys[j]);
     });
   });
+  jcPinUpdate();
 }
+
+/* PIN (Zeeshan 2027-01-01): one slim row stays at the top of a scrolled page, never two. With tabs it is the tab row itself
+   (.pinrow, sticky), and Back joins it at the start while it is stuck; without tabs it is #jcPin: Back and the page's title,
+   once the heading has scrolled away. The Back here only presses the one in the top bar, so it is for touch and mouse:
+   the keyboard and screen readers keep meeting one Back. Help has its own sticky bar and is left alone. */
+function jcPinBack(){
+  return '<button type="button" class="pinback" tabindex="-1" aria-hidden="true" hidden><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+      '<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+}
+/* the top of the tab row's own place in the page, just under the top edge */
+function jcPinTop(){
+  var row = document.querySelector(".pinrow");
+  if (!row) return;
+  row.style.position = "static";
+  var y = row.getBoundingClientRect().top + window.scrollY;
+  row.style.position = "";
+  window.scrollTo(0, Math.max(0, Math.ceil(y)));
+}
+function jcPinUpdate(){
+  var bar = document.querySelector(".topbar"), row = document.querySelector(".pinrow"), back = el("jcBackBtn"), pin = el("jcPin");
+  if (!bar || getComputedStyle(bar).position === "sticky") return;   /* Help */
+  var h1 = !row && back && document.querySelector("#view h1, main h1");
+  document.documentElement.classList.toggle("haspin", !!(row || h1));   /* room above whatever the page jumps to */
+  if (row) {
+    var stuck = row.getBoundingClientRect().top <= (parseFloat(getComputedStyle(row).top) || 0) + 0.5;
+    row.classList.toggle("stuck", stuck);
+    row.querySelector(".pinback").hidden = !(stuck && back);
+  }
+  var show = !!h1 && h1.offsetParent !== null && h1.getBoundingClientRect().bottom <= 0;
+  if (!show) { if (pin) pin.hidden = true; return; }
+  if (!pin) {
+    pin = document.createElement("div");
+    pin.id = "jcPin";
+    pin.setAttribute("aria-hidden", "true");
+    pin.innerHTML = '<div>' + jcPinBack() + '<b dir="auto"></b></div>';
+    pin.querySelector(".pinback").hidden = false;
+    document.body.appendChild(pin);
+  }
+  pin.hidden = false;
+  pin.querySelector("b").textContent = h1.textContent;
+  pin.firstChild.style.width = document.querySelector("main").offsetWidth + "px";
+}
+(function(){
+  var waiting = false;
+  function soon(){
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(function(){ waiting = false; jcPinUpdate(); });
+  }
+  window.addEventListener("scroll", soon, { passive: true });
+  window.addEventListener("resize", soon);
+  if (window.ResizeObserver) new ResizeObserver(soon).observe(document.documentElement);   /* a redraw changes the page's height */
+  document.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest(".pinback");
+    if (b && el("jcBackBtn")) el("jcBackBtn").click();
+  });
+  /* a tap on it never takes the focus into something hidden from screen readers */
+  document.addEventListener("mousedown", function(e){ if (e.target.closest && e.target.closest(".pinback")) e.preventDefault(); });
+  /* typing with the on-screen keyboard open: the little room left is for the field */
+  function typing(t){
+    return !!t && !!t.matches && t.matches('textarea, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]):not([type=range])') &&
+      window.matchMedia("(pointer:coarse)").matches;
+  }
+  /* it comes back just after the tap that left the field: in the middle of it, the row would slide under the finger and take the tap */
+  function typed(){ document.documentElement.classList.toggle("typing", typing(document.activeElement)); jcPinUpdate(); }
+  document.addEventListener("focusin", function(e){ if (typing(e.target)) typed(); });
+  document.addEventListener("focusout", function(){ setTimeout(typed, 250); });
+})();
 
 /* P5 (R3c): a whole-view redraw (innerHTML) drops keyboard / screen-reader focus to <body>.
    var done = jcFocusKeep(); …redraw…; done(): if nothing in the new view took focus, put it back on
@@ -290,7 +366,7 @@ function jcBack(target, labelKey){
   var bar = document.querySelector(".topbar");
   if (!bar) return;
   var b = el("jcBackBtn");
-  if (!target) { if (b) b.remove(); return; }
+  if (!target) { if (b) b.remove(); requestAnimationFrame(jcPinUpdate); return; }
   if (!b) {
     b = document.createElement("a");
     b.id = "jcBackBtn";
@@ -299,6 +375,7 @@ function jcBack(target, labelKey){
       '<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     bar.insertBefore(b, bar.firstChild);
   }
+  requestAnimationFrame(jcPinUpdate);
   b.dataset.key = labelKey || "back";
   b.setAttribute("aria-label", jcT(b.dataset.key));
   if (typeof target === "function") {

@@ -123,7 +123,21 @@ main:not(.jcpage) .msg.ok, main:not(.jcpage) .msg.err{margin-block:12px}
    fit look as before */
 /* the line is an inset shadow (not a border + -1px overlap) so overflow can't clip the 3px underline; equal widths while
    the row fits (basis 0), never narrower than the label */
-.subtabs{display:flex; gap:4px; margin:8px 0 14px; box-shadow:inset 0 -1px 0 var(--jc-line); overflow-x:auto; overflow-y:hidden; scrollbar-width:none}
+.pinrow{position:sticky; top:env(safe-area-inset-top, 0px); z-index:1001; display:flex; align-items:stretch;   /* over the map's controls and the tab bar (1000), under a full-screen map (1100) */
+  margin:8px -18px 8px; padding:0 18px 6px; background:var(--jc-bg)}
+.pinrow.stuck::before{content:""; position:absolute; inset-inline:0; bottom:100%; height:env(safe-area-inset-top, 0px); background:inherit}   /* behind the iPhone's clock */
+.pintabs{position:relative; flex:1; min-width:0}
+.tabscroll{position:absolute; inset-inline:0; bottom:-6px; height:2px; border-radius:var(--jc-radius-pill); background:var(--jc-line)}
+.tabscroll i{position:absolute; inset-block:0; border-radius:inherit; background:var(--jc-muted)}
+.pinback{flex:0 0 44px; display:flex; align-items:center; justify-content:center; margin-inline-start:-12px; padding:0; border:0; background:none; color:var(--jc-ink); cursor:pointer}
+html[dir="rtl"] .pinback svg{transform:scaleX(-1)}
+#jcPin{position:fixed; inset-inline:0; top:0; z-index:1001; padding-top:env(safe-area-inset-top, 0px); background:var(--jc-bg); border-bottom:1px solid var(--jc-line)}
+#jcPin > div{display:flex; align-items:center; height:47px; max-width:100%; margin:0 auto; padding-inline:18px}
+#jcPin b{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.pinback[hidden], .tabscroll[hidden], #jcPin[hidden], html.typing #jcPin{display:none}
+html.typing .pinrow{position:static}
+html.haspin{scroll-padding-top:calc(env(safe-area-inset-top, 0px) + 60px)}
+.subtabs{display:flex; gap:4px; box-shadow:inset 0 -1px 0 var(--jc-line); overflow-x:auto; overflow-y:hidden; scrollbar-width:none}
 .subtabs::-webkit-scrollbar{display:none}
 /* more tabs past an edge: that edge fades out (admin UI review G2); end/start mirror in Arabic */
 .subtabs{--tab-end:right; --tab-start:left}
@@ -328,8 +342,9 @@ dialog.photoview::backdrop{background:rgba(0,0,0,.94)}
 /* page shell: 12px between every block, so nothing touches. Opt in with <main class="jcpage"> (a bare main{} rule here
    would restyle Events / My Home / Organizer Tools); .jcstack = the same column for a wrapper of its own */
 main.jcpage, .jcpage #view, .jcpage [role="tabpanel"], .jcstack{display:flex; flex-direction:column; gap:12px}
-.jcpage #view > h1, .jcpage #view > p, .jcpage #view > .subtabs{margin:0}
-.jcpage #view > .subtabs + .msg{margin-top:-4px}
+.jcpage #view > h1, .jcpage #view > p{margin:0}
+.jcpage #view > .pinrow{margin-block:0 -6px}
+.jcpage #view > .pinrow + .msg{margin-top:-4px}
 /* list cards: text entries without photos (sightings, care log, bookings, reports); actions in .acts at the foot */
 .bklist{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
 .bklist > li{background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:12px 14px;
@@ -397,6 +412,7 @@ html[dir="rtl"] .jcpage .desc, html[dir="rtl"] .bklist li > [dir="auto"]{text-al
   .jcgrid.jcgrid{display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); align-items:start}
   .jcsplit{display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:16px; align-items:start}
   .jcsplit > .jcsplit-map{position:sticky; top:16px}
+  html.haspin .jcsplit > .jcsplit-map{top:72px}
 }
 
 /* install steps (assets/install.js): numbered by their own "Step n" label, so no list numbers; spaced like .helplist */

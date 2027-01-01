@@ -238,7 +238,7 @@ test("browsing: For Sale · Free, category chips only where there's a listing, t
   await expect(page.locator("h1")).toHaveText("Oak dining table");
 });
 
-test("a listing's page: who to message above an exact WhatsApp link; Report with the reason and the hint", async ({ page }) => {
+test("a listing's page: who to message above an exact WhatsApp link; Report with the reason and the hint", async ({ page, browserName }) => {
   const b = backend();
   const { calls } = await open(page, b);
   await page.locator(`[data-open="${ID(1)}"]`).click();
@@ -266,7 +266,7 @@ test("a listing's page: who to message above an exact WhatsApp link; Report with
   await expect(rep).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
   await expect(rep).toHaveCSS("text-decoration-line", "underline");
   await page.locator("#mkWa").focus();
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab");
   await expect(rep).toBeFocused();
   await expect(page.locator("#mkOwner")).toHaveCount(0);
   await expect(page.locator("#mkEdit")).toHaveCount(0);
