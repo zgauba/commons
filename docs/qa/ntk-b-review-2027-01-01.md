@@ -12,3 +12,6 @@ Pictures: `docs/qa/ntk/`, EN and AR at 320 and 375, next to Modules.
 | 4 | Test gap | Account page, older answer after Refresh, escaping of names in the new part | **Accepted**: read as correct by the reviewer; the shared `row()` and `esc()` do the escaping |
 
 Found while building, already so before this change: signed out, a tap on a Marketplace or Borrow notification ends on the home after sign-in, not on the listing (`jcSafeNext` has no entry for it). Goes on the roadmap as its own small change.
+
+## After the review: the report as tables (Zeeshan 2027-01-01)
+Asked: "Make sure the notification report is easy to read -- headings, bullets, bold etc..." and "Tables even". Each community is a heading with a table; the explanation is two bullets; the words of the two numbers moved to column headings. New test: at 320 px, with four-digit numbers, each number and heading stays on one line and nothing scrolls sideways (EN, AR). It failed on the first design, which broke numbers in two. `metrics` and `strings-parity` with the pictures: 90 passed, both browsers. Pictures taken again and looked at.

@@ -307,7 +307,7 @@ test.describe("row 11: the owner's Platform Metrics screen", () => {
     await expect(page.locator("#view")).toContainText("Cats: Off");
     // counts only: no person anywhere on the screen
     await expect(page.locator("#view")).not.toContainText("@");
-    await expect(page.locator("#view ul:not(.care)")).toHaveCount(0);       // no bulleted lists
+    await expect(page.locator("#view ul:not(.care):not(#metPush ul)")).toHaveCount(0);       // no bulleted lists, but in Notifications (Zeeshan 2027-01-01)
   });
 
   test("Refresh reads the numbers again; a failed read says so and offers Refresh", async ({ page }) => {
@@ -387,16 +387,18 @@ test.describe("row 11: the owner's Platform Metrics screen", () => {
 // docs/plans/NTK-contract.md rows 12, 13 and 21
 test.describe("NTK: the Notifications part", () => {
   const W = {
-    en: { name: "Notifications", help: "7 and 28 days up to Thu 17 Dec. Opened is a minimum: not opened can also mean the phone never showed it, or the report was lost.",
+    en: { name: "Notifications", help: ["Counted up to Thu 17 Dec.", "Opened is a minimum. Not opened can also mean the phone never showed it, or the report was lost."], heads: ["7 days", "28 days", "Sent", "Opened", "Sent", "Opened"],
       kinds: ["Parcel for your home", "A pet is missing", "Sign-ups open for an event", "Test notification", "The digest needs a look", "Several at once", "\u2066new_kind\u2069"],
-      line: (k, a, b, c, d) => `${k}: ${a} sent, ${b} opened in 7 days · ${c} sent, ${d} opened in 28 days`, none: "Nothing sent in 28 days.",
+      none: "Nothing sent in 28 days.",
       quiet: "None opened in 7 days. Check that notifications arrive.", failed: "Couldn't load the numbers." },
-    ar: { name: "الإشعارات", help: /حدّ أدنى: ما لم يُفتح قد يعني أيضًا أن الهاتف لم يعرضه، أو أن بلاغ فتحه ضاع\.$/,
+    ar: { name: "الإشعارات", help: [/^العدّ حتى .*17 ديسمبر\.$/, "عدد ما فُتح حدّ أدنى. ما لم يُفتح قد يعني أيضًا أن الهاتف لم يعرضه، أو أن بلاغ فتحه ضاع."], heads: ["7 أيام", "28 يومًا", "أُرسل", "فُتح", "أُرسل", "فُتح"],
       kinds: ["طرد لمنزلك", "حيوان أليف مفقود", "فتح التسجيل في فعالية", "إشعار تجريبي", "بريد كومنز يحتاج إلى مراجعة", "عدة إشعارات معًا", "\u2066new_kind\u2069"],
-      line: (k, a, b, c, d) => `\u200f${k}: أُرسل ${a} وفُتح ${b} خلال 7 أيام · أُرسل ${c} وفُتح ${d} خلال 28 يومًا`, none: "لم يُرسل شيء خلال 28 يومًا.",
+      none: "لم يُرسل شيء خلال 28 يومًا.",
       quiet: "لم يُفتح أي إشعار خلال 7 أيام. تحقق من وصول الإشعارات.", failed: "تعذّر تحميل الأرقام." },
   };
-  const row = (page, name) => page.locator("#metPush li", { hasText: name }).locator(".note");
+  const card = (page, name) => page.locator("#metPush .bklist > li", { has: page.locator("h2", { hasText: name }) });
+  const row = (page, name) => card(page, name).locator("tbody tr");
+  const line = (k, ...n) => k + n.join("");                                              // a row's cells, read one after the other
   async function show(page, lang, opts) {
     await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
     const x = await openMetrics(page, opts);
@@ -411,18 +413,36 @@ test.describe("NTK: the Notifications part", () => {
       await show(page, lang);
       await page.locator("#metPush > summary").click();
       await expect(page.locator("#metPush > summary")).toHaveText(t.name);
-      await expect(page.locator("#metPush > .help")).toHaveText(t.help);
+      await expect(page.locator("#metPush > .help li")).toHaveText(t.help);
+      await expect(card(page, "Jubail Commons").locator("thead th")).toHaveText(t.heads);
       const sent = PUSH.communities[1].kinds.filter((k) => k.sent_28);                       // cat_report: nothing sent, left out
-      await expect(row(page, "Jubail Commons")).toHaveText(sent.map((k, i) => t.line(t.kinds[i], k.sent_7, k.opened_7, k.sent_28, k.opened_28)));
-      await expect(row(page, "End-to-End Test")).toHaveText([t.none]);
+      await expect(row(page, "Jubail Commons")).toHaveText(sent.map((k, i) => line(t.kinds[i], k.sent_7, k.opened_7, k.sent_28, k.opened_28)));
+      await expect(row(page, "Jubail Commons").first().locator("td")).toHaveText([sent[0].sent_7, sent[0].opened_7, sent[0].sent_28, sent[0].opened_28].map(String));
+      await expect(card(page, "End-to-End Test").locator(".meta")).toHaveText(t.none);
+      await expect(row(page, "End-to-End Test")).toHaveCount(0);
       await expect(page.locator("#metPush")).not.toContainText(/[%٪]|undefined|null|NaN/);
       await expect(page.locator(".metquiet")).toHaveCount(0);
+    });
+
+    test(`on the smallest phone every number and heading stays on one line, and nothing scrolls sideways (${lang})`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await show(page, lang, { push: pushWith(kind("borrow_request", 1234, 1034, 4321, 4021), kind("a_kind_with_a_long_name_here", 24, 10, 61, 30)) });
+      await page.locator("#metPush > summary").click();
+      await expect(row(page, "Jubail Commons")).toHaveCount(2);
+      const lines = await card(page, "Jubail Commons").locator("thead th, tbody td").evaluateAll((cells) => cells.map((c) => {
+        const r = document.createRange(); r.selectNodeContents(c);
+        return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
+      }));
+      expect(lines).toEqual(Array(14).fill(1));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+      const [table, box] = await card(page, "Jubail Commons").evaluate((li) => [li.querySelector("table").getBoundingClientRect().width, li.clientWidth - 28]);
+      expect(table).toBeLessThanOrEqual(box + 1);
     });
 
     test(`a missing or odd number is a dash, not 0 (${lang})`, async ({ page }) => {
       await show(page, lang, { push: pushWith({ kind: "parcel", sent_7: null, opened_7: "6", sent_28: 31 }) });
       await page.locator("#metPush > summary").click();
-      await expect(row(page, "Jubail Commons")).toHaveText([t.line(t.kinds[0], "–", "–", 31, "–")]);
+      await expect(row(page, "Jubail Commons")).toHaveText([line(t.kinds[0], "–", "–", 31, "–")]);
     });
 
     for (const [how, opts] of [["can't be read", { pushFail: true }], ["comes back odd", { push: { to: null, communities: null } }]]) test(`only this part ${how}: it says so, the rest still shows (${lang})`, async ({ page }) => {

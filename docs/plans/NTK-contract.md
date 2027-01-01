@@ -110,6 +110,8 @@ So "opened" is a minimum. The screen says so in one line.
 | 21 | (b) **The screen says what "opened" means:** the Notifications part says in one line that opened is a minimum (not opened can also mean never shown, or that the report was lost). Two numbers per kind, no percentage | `admin-metrics` browser test in EN and AR (the line is there, no `%` in the part); pictures EN and AR | |
 | 22 | (b) **A tap while signed out counts once, after signing in in the same tab:** nothing is reported before sign-in, exactly one report after it, none on the pages after that | Browser test, both projects | |
 
+Re-agreed 2027-01-01 (Zeeshan, on seeing the report's design described: "Make sure the notification report is easy to read -- headings, bullets, bold etc..." and "Tables even"): #12, #14: each community's numbers are a table under its name, sent and opened side by side for 7 and 28 days, every number on one line also at 320 px; the explanation is two bullets. Headings, cards and spacing stay the page's own.
+
 **No new phone check.** Opening a notification's link with a query in it on an iPhone is already proven (`NTAP2-contract.md` rows 1 and 5, 2026-12-27). This plan only makes that query longer. If "shown" were ever added on iPhone, a phone check would be needed first: whether the right notification still appears, with the old and the new background program.
 
 ## 5a. Added 2027-01-01, on top of the rows above
