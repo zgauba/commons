@@ -393,7 +393,7 @@ test.describe("NTK: the Notifications part", () => {
       quiet: "None opened in 7 days. Check that notifications arrive.", failed: "Couldn't load the numbers." },
     ar: { name: "الإشعارات", help: /حدّ أدنى: ما لم يُفتح قد يعني أيضًا أن الهاتف لم يعرضه، أو أن بلاغ فتحه ضاع\.$/,
       kinds: ["طرد لمنزلك", "حيوان أليف مفقود", "فتح التسجيل في فعالية", "إشعار تجريبي", "بريد كومنز يحتاج إلى مراجعة", "عدة إشعارات معًا", "\u2066new_kind\u2069"],
-      line: (k, a, b, c, d) => `${k}: أُرسل ${a} وفُتح ${b} خلال 7 أيام · أُرسل ${c} وفُتح ${d} خلال 28 يومًا`, none: "لم يُرسل شيء خلال 28 يومًا.",
+      line: (k, a, b, c, d) => `\u200f${k}: أُرسل ${a} وفُتح ${b} خلال 7 أيام · أُرسل ${c} وفُتح ${d} خلال 28 يومًا`, none: "لم يُرسل شيء خلال 28 يومًا.",
       quiet: "لم يُفتح أي إشعار خلال 7 أيام. تحقق من وصول الإشعارات.", failed: "تعذّر تحميل الأرقام." },
   };
   const row = (page, name) => page.locator("#metPush li", { hasText: name }).locator(".note");
