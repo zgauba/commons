@@ -18,3 +18,7 @@ Merge `0f32c834`: the 12 changed files on commons.ae are identical to `main`; `c
 26.7 min, 3,056 passed, 1 failed: `pin-row` row 4, Community Cats, Arabic. Cause: the test widens the tabs, then measured the bar
 once, before the app's ResizeObserver redrew it. The failure's 0.4477 is exactly the old width's share minus the new one's.
 The app redraws correctly; the test now waits for it. Row 4's four bar tests, 25 times each on the mini: 100 passed.
+
+## Manifest (2027-01-02)
+
+`docs/architecture.md`: #311's migration added. Live re-read: 121 migrations, newest `20270109100000`; 121 files in the repo.
