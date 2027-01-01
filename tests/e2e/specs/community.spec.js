@@ -1384,7 +1384,7 @@ test("report status: what the answer did, in words; the card, the pin and the po
   await expect(page.locator(".leaflet-popup [data-report]")).toBeFocused();
 });
 
-test("report status: refused in plain words with everything kept, a double tap, closed while sending, by keyboard, no home", async ({ page }) => {
+test("report status: refused in plain words with everything kept, a double tap, closed while sending, by keyboard, no home", async ({ page, browserName }) => {
   const { calls, st } = await rpOpen(page);
   const win = page.locator("#cmReport"), send = page.locator("#cmReportSend");
   await rpCard(page, "Park open").locator(".acts [data-report]").click();
@@ -1435,7 +1435,7 @@ test("report status: refused in plain words with everything kept, a double tap, 
   const hold = new Promise((r) => (release = r)), before = calls.length;
   st.report = async (row) => { await hold; return ok({ outcome: "opened", place: Object.assign({}, row, { status: "open" }) }); };
   await rpCard(page, "Park unconfirmed").locator(".acts [data-report]").click();
-  await page.keyboard.press("Tab"); await page.keyboard.press("Space");                        // by keyboard: the first choice, then Send
+  await page.keyboard.press(browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab"); await page.keyboard.press("Space");                        // by keyboard: the first choice, then Send
   await expect(rpKind(page, "open")).toBeChecked();
   await page.evaluate(() => { const f = document.getElementById("cmReportForm"); f.requestSubmit(); f.requestSubmit(); });
   await expect(send).toBeDisabled();
