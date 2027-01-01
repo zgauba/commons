@@ -107,6 +107,8 @@ So "opened" is a minimum. The screen says so in one line.
 | 18 | Post-merge: the first finished day's "sent" equals a count of the queue made by hand, and within 7 days ordinary use has given at least one "opened" | One live query each. No phone test is asked of Zeeshan | |
 | 19 | **The privacy facts are on the single legal update's list when this work closes:** P5 in `LAUNCH-legal-help.md` holds the finished text of `NTK-shared-changes.md` S4 (what is counted, what is kept and how long, no "anonymous"), not today's placeholder, and says what the hosting company's request logs keep about the tapped address, with the source it was read from | The diff of `LAUNCH-legal-help.md`; the source and its date in the review | |
 | 20 | **Help pages:** the Platform Metrics line is listed in `LAUNCH-legal-help.md` (what sent and opened mean; a phone can't tell us whether it showed one). Residents' Help: none, nothing they see changes | The diff of `LAUNCH-legal-help.md` | |
+| 21 | (b) **The screen says what "opened" means:** the Notifications part says in one line that opened is a minimum (not opened can also mean never shown, or that the report was lost). Two numbers per kind, no percentage | `admin-metrics` browser test in EN and AR (the line is there, no `%` in the part); pictures EN and AR | |
+| 22 | (b) **A tap while signed out counts once, after signing in in the same tab:** nothing is reported before sign-in, exactly one report after it, none on the pages after that | Browser test, both projects | |
 
 **No new phone check.** Opening a notification's link with a query in it on an iPhone is already proven (`NTAP2-contract.md` rows 1 and 5, 2026-12-27). This plan only makes that query longer. If "shown" were ever added on iPhone, a phone check would be needed first: whether the right notification still appears, with the old and the new background program.
 
@@ -203,7 +205,8 @@ Migration version and slice number are the first free ones on 2027-01-01, checke
 - Decided (Claude): iPhone and Android aren't separated: knowing which phone opened would add data about people. Limit: if only iPhones stopped, Android opens could hide it.
 - Decided (Claude), 2027-01-01: the Notifications part is folded like its neighbours, with the "None opened" lines above it: a warning nobody sees is no warning.
 - Decided (Claude), 2027-01-01: random part and signature in hex, not base64: base64url may contain `-`, which separates the parts.
-- Decided (Claude): Privacy Policy and Help lines are listed in `NTK-shared-changes.md`, not edited. The policy text must be live before residents join; until then only testers are counted.
+- Decided (Claude): Privacy Policy and Help lines are listed in `NTK-shared-changes.md`, and put into `LAUNCH-legal-help.md` when this work closes (rows 19 and 20); the policy page itself is not edited. The policy text must be live before residents join; until then only testers are counted.
+- Decided (Claude), 2027-01-01: the super admin's tap may be counted in the community that is open on the phone, not the one the notification came from: fixing it would touch the code that decides who gets what, for one person's taps.
 
 ## 10. Premortem
 | Mode | What could happen | Answer |
