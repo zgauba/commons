@@ -575,7 +575,7 @@ Object.assign(JC_HELP.text, {
   "community": {
     en: {
       title: "The Community",
-      lede: "Find homes and places, and read the Info pages.",
+      lede: "Homes, places and the Info pages.",
       sections: [
         { id: "map", h: "{{cm_tab_map}}", b: [
           ["ul", [
