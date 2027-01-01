@@ -23,6 +23,8 @@ working tree; the database and code reviewers read the committed fixes again.
 | 14 | Code, re-read | Medium | Contract row 12 said Pass before GitHub's run | **Fixed:** blank until the run is green |
 | 15 | Code, re-read | Low | Email Digest's row came after the list was drawn and moved the rows under it | **Fixed:** read when My Home opens; test "CVP row 15". Opening the App tab directly by its address can still show it a moment late |
 | 16 | Code, re-read | Low | "Screens to match" didn't name the App list | **Fixed** |
+| 17 | GitHub's `e2e` | Test | `push.spec.js` listed the kinds without the new one: five checks failed | **Fixed:** the list, its count and the number of switches |
+| 18 | Code, last read | Low | The "row 15" test clicked when the request had ended, not when the page had taken the answer | **Fixed** |
 
 Security: no Critical, High or Medium. Nobody outside the cat team can start the notification, it names nothing, no new function
 can be called from the app, residents see neither source nor chip.
@@ -36,6 +38,7 @@ can be called from the app, residents see neither source nor chip.
 | `s99` H12a | The list of functions that may name the chip has two more; both change it and show it to nobody |
 | `tests/push` | 31 of 31 |
 | Browser, one local run of the affected tests (`mobile`) | 109 (digest settings, push groups, App list) + 9 (vet visits), all passed |
+| Browser, the full suites on GitHub | `e2e` and `e2e-webkit` green on `dffa4a05` |
 | Live before the apply | `compare_live.sh --without`: 2547 the same, 0 unexplained |
 | Live after the apply | 2557 the same, 0 unexplained; history row 1; 30 kinds; the new kind on for 1 of 1 entitled people; no old values stored. Sender version 12 read back, equal to the branch. Security advisors name none of the new functions |
 | Pictures, today and new, 375 px, EN and AR | `docs/qa/cvp/`: looked at; one line, one switch and one row more, nothing else moved |
