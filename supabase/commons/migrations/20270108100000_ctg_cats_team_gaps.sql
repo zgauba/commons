@@ -247,10 +247,10 @@ begin
                                                         from jc_cats m where m.merged_into = k.id and m.team_note is not null), '[]'::jsonb),
                             'tnvr_log', coalesce((select jsonb_agg(jsonb_build_object('tnvr', l.tnvr, 'on', l.tnvr_on, 'place', l.place, 'at', l.logged_at,
                                                                                       'code', 'C-' || lpad(c2.num::text, 3, '0'))
-                                                                   order by l.logged_at desc nulls last, l.id)
+                                                                   order by l.logged_at desc nulls last, l.tnvr_on desc nulls last, l.id)
                                                     from (select l0.* from jc_cat_tnvr_log l0
                                                            where l0.cat_id = any (array(select k.id union all select m.id from jc_cats m where m.merged_into = k.id))
-                                                           order by l0.logged_at desc nulls last, l0.id limit 50) l
+                                                           order by l0.logged_at desc nulls last, l0.tnvr_on desc nulls last, l0.id limit 50) l
                                                     join jc_cats c2 on c2.id = l.cat_id), '[]'::jsonb))
                        order by k.merged_into is not null, k.num)
         from jc_cats k where k.community_id = v_comm and (v_coord or k.merged_into is null)), '[]'::jsonb));

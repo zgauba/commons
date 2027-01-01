@@ -158,13 +158,13 @@ begin
   if pg_temp.s105_save(vo, k3, '{"tnvr": "needed"}') is distinct from 'NOT_ADMIN' or (select count(*) from jc_cat_tnvr_log where cat_id = k3) <> 5 then raise exception 'FAIL T16 a volunteer adds none'; end if;
 
   -- ---------- row 6: who reads them, a merged record's too ----------
-  insert into jc_cat_tnvr_log (cat_id, tnvr, tnvr_on, logged_at) values (k2, 'needed', '2026-11-01', null);      -- from before the history was kept
+  insert into jc_cat_tnvr_log (cat_id, tnvr, tnvr_on, logged_at) values (k3, 'needed', '2026-10-01', null), (k2, 'needed', '2026-11-01', null), (k3, 'needed', null, null);      -- from before the history was kept: by their own day
   msg := coalesce(pg_temp.s105_save(co, k2, '{"team_note": "MARKER105 hides under the ramp"}'), pg_temp.s105_do(co, format('select jc_cat_merge(%L, %L)', k2, k3)));
   if msg is not null then raise exception 'FAIL T17 merge: %', msg; end if;
   foreach u in array array[ca, co, vo] loop
     j := pg_temp.s105_cat(u, k3);
     if (select array_agg(concat_ws('/', x.v ->> 'code', x.v ->> 'tnvr', coalesce(x.v ->> 'on', '-'), coalesce(x.v ->> 'place', '-')) order by x.o) from jsonb_array_elements(j -> 'tnvr_log') with ordinality x(v, o))
-       is distinct from array['C-003/none/-/-', 'C-003/captured/2026-12-05/Clinic B', 'C-003/captured/2026-12-05/Clinic A', 'C-003/captured/2026-12-01/Clinic A', 'C-003/booked/2026-12-01/Clinic A', 'C-002/needed/2026-11-01/-']
+       is distinct from array['C-003/none/-/-', 'C-003/captured/2026-12-05/Clinic B', 'C-003/captured/2026-12-05/Clinic A', 'C-003/captured/2026-12-01/Clinic A', 'C-003/booked/2026-12-01/Clinic A', 'C-002/needed/2026-11-01/-', 'C-003/needed/2026-10-01/-', 'C-003/needed/-/-']
        or j #>> '{tnvr_log,5,at}' is not null or j #>> '{tnvr_log,0,at}' is null then raise exception 'FAIL T17 newest first, a merged record''s with its code, for %: %', u, j -> 'tnvr_log'; end if;
     if j -> 'merged_notes' is distinct from '[{"code": "C-002", "note": "MARKER105 hides under the ramp"}]'::jsonb then raise exception 'FAIL T17b the merged record''s note, for %: %', u, j -> 'merged_notes'; end if;
   end loop;
