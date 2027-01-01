@@ -56,6 +56,7 @@ test("CVP row 15: from Household, the row is there as soon as the App list is: n
   await page.goto("home/");
   await (await read).finished();
   await expect(page.locator("#mh-app")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => !!dig.st)).toBe(true);                                  // the page has taken the answer, not only received it
   const at = await page.evaluate(() => { document.querySelector("#mh-app").click(); return !!document.querySelector("#appDigest"); });   // drawn in the same step as the list
   expect(at).toBe(true);
 });
