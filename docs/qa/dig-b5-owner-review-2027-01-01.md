@@ -27,6 +27,35 @@ Contract: `docs/plans/DIG-b5-owner-contract.md`. Tier 3 (database, email).
 | Digest on in / on hold / readers / contacts / runs / alarms | 0 / by hand / 0 / 0 / 0 / 1 | the same |
 | Who may call `digest_owner` | | only `postgres`; not anon, authenticated or service_role |
 
+## The day, 2027-01-01 (times UTC)
+
+Zeeshan's yes, each asked for by itself: the settings ("Yes -- but why not daily?", then "Ok"), this one email ("yes"), the second code email and the sender's clean-up, asked together as two numbered questions ("sure").
+
+| Row | What | Result |
+|---|---|---|
+| 5 | The deployed program right before `send`, 09:52 | 7 files, all equal |
+| 4, 5 | `send` | Sent once, to the masked address `look` showed. Weekly, English: Marketplace 2, Cats 1, Organizer Tools 3. Left at Resend: no text, list or draft |
+| 9 | It arrives | "got the weekly email"; "in apple mail it landed in Updates" |
+| 9 | Every line true, nothing that shouldn't be there | "yes all lines you mention are there... all looks good" |
+| 9 | Each link opens the right page | Zeeshan's "all looks good" came after being asked to tap one in each section; links weren't named in the answer. Checked besides: all 10 links read back from the sent email go to commons.ae and answer 200: two listings, Cats, three in Organizer Tools, Home, "Choose What's In It", the language and Stop |
+| 9 | Stop | Pressed by Zeeshan: "You won't get these emails any more." (picture). The settings row was gone in the database |
+| 10 | Resend's unsubscribe page, opened from the email's `List-Unsubscribe` address, button not pressed | No name, no "run 0", no address (picture). Opening it unsubscribed nobody: the contact still read `unsubscribed: false`. `MARKS` stays |
+| 11 | K6 | See below |
+| 12 | `clean`, by the deployed sender | It deleted the contact within a minute and made its first daily check: done, 0 strangers, 0 unsubscribed. Then 0 settings rows, 0 contacts on both sides, 0 runs, off everywhere, on hold by hand, the one alarm from 2026-12-29 and no other |
+
+![Resend's unsubscribe page](dig-b5/resend-unsubscribe-page.png)
+![After Stop](dig-b5/stopped-page.png)
+
+**K6: Resend's daily count doesn't include Broadcasts.** Calls that only read, and the calls of a Broadcast, carry no count, so `send` read none. A code email's answer does, and leaves that email itself out:
+
+| Code email | Sent before it that day | Count |
+|---|---|---|
+| 07:45 | nothing | 0 |
+| 07:51 | 1 code | 1 |
+| 13:14 | 2 codes, 2 Broadcasts ("Test 1" 07:55, the digest 09:52) | 2 |
+
+With Broadcasts in it, the last would read 4. So digests don't take from the 100 a day that codes need. Shown for Broadcasts to one reader each; the count is looked at again in DIG-d.
+
 ## Reviews
 
 Database: 0 critical, 0 high, 0 medium, 3 low. Security: 0, 0, 0, 3. Code: 0, 0, 0, 5; again on the fixes: 0, 0, 0, 1.
