@@ -58,6 +58,7 @@ medium; fixes go in the retire-code migration, G5 with the account-deletion fixe
   longer reads as "expired", and a failed link never opens the password form of whoever is signed in.
   - **PFG** ✓ **Built 2026-12-27** (`docs/plans/PFG-contract.md`): a new-password form left open in one tab refuses to save if someone
     else has signed in since.
+- **LSI: signed out, a tap on a Marketplace or Borrow notification ends on the home after sign-in, not on the listing** (found building NTK-b, 2027-01-01; so since NTF). `jcSafeNext` in `api.js` has no entry for `marketplace/?listing=`. Recommended before launch: one more allowed address, one test; its own small change.
 - **NTAP: a notification tap must open its page when Commons is already open in the background** (iPhone; WebKit bug 263687).
   NTAP (#226) failed on the live app. NTAP2 (#228) puts the link in the notification itself (Apple's own format); works on his iPhone
   with the test notification, 2026-12-27.
@@ -492,10 +493,13 @@ Make residents' pet pages richer and more fun now that strays leave Pets. Sequen
 - Content is the programme's to write; Claude can draft from their existing guidance for review.
 - **Planned 2026-12-30:** `docs/plans/CC-8-plan.md`: ✓ CC-8a database (live 2026-12-30, `CC-8a-contract.md`) → ✓ CC-8b the Info reader and editor shared (#274) → ✓ CC-8c the tab (#279, live 2026-12-31, `CC-8c-contract.md`). A coordinator's own number may be shown "if that person agreed" (Zeeshan 2026-12-30).
 
-### Cats: a playbook for coordinators and volunteers  ·  content, no code  ·  asked (Zeeshan 2027-01-01)  ·  **proposed: before the first volunteer gets a role**
+### Cats: a playbook for coordinators and volunteers  ·  asked (Zeeshan 2027-01-01)  ·  ✓ **live 2027-01-01**
 - **Asked:** "Is there enough in the help files for cat coordinators and volunteers to know what to do or should [we] still have a separate playbook for the prescribed way to use the module and help them [understand] the data model?"
 - **Found (read 2027-01-01):** Help → Community Cats says who can do what and where the buttons are. It doesn't say the agreed way of working: when something is a visit, a sighting, an incident or a report; what each status, stage and ID means; how to avoid and merge duplicates; what residents can see.
-- **Proposed (Claude), for Zeeshan to confirm:** yes, a playbook, as "Programme Only" pages in Cats → Protocols (CC-8), so it is in the app, the coordinators can change it, and residents don't see it. Claude drafts from the live app, the coordinators correct it. The draft is kept with the private files, never in this public repository. Help stays about the buttons and links to Protocols (`LAUNCH-legal-help.md`, H5).
+- ✓ **Six pages, EN and AR, in Cats → Protocols** (Zeeshan 2027-01-01: "Yes draft the 6 pages and add them to the app"), for the programme only; coordinators can edit, rename, move and hide them. The texts are kept with the private files, never in this public repository. Help stays about the buttons and links to Protocols (`LAUNCH-legal-help.md`, H5).
+- ✓ **CHT: the label "Commons How To", and the default for every new programme** (Zeeshan 2027-01-01: "It'll act as the default for any new community cat Programme"; `CHT-contract.md`): a community that gets Cats and has no pages starts with the six. Later changes to the defaults don't reach communities that already have them.
+- **Idea (Claude), not asked:** the line under a how-to page says "Updated … by the Cats coordinators" although Commons wrote it. Say so only once a coordinator has changed it.
+- **Two gaps the pages warn about (Claude, 2027-01-01), not decided:** flagging a problem on a visit notifies nobody; logging a vet visit doesn't update the cat's own record.
 
 ### Cats: road incidents, new colonies, one map with layers  ·  idea (programme coordinator, 2026-11-20)
 **The asks (her words, paraphrased):** (1) pin where cats are found **hit or dead on community roads**: many are run

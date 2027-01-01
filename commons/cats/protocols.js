@@ -60,8 +60,10 @@ function prArrived(){
 }
 
 /* ---------- the list ---------- */
+/* CHT: a page Commons supplied (howto) says so instead of "Programme Only" */
 function prLabels(p){
-  var h = (p.audience === "programme" ? '<span class="chip" data-programme>' + esc(jcT("ca_pr_programme")) + '</span>' : '') +
+  var h = (p.audience === "programme" ? '<span class="chip" data-programme>' +
+      esc(jcT(p.howto === true ? "ca_pr_howto" : "ca_pr_programme")) + '</span>' : '') +
     (p.hidden === true ? '<span class="chip" data-hidden>' + esc(jcT("ca_pr_hidden")) + '</span>' : '');
   return h ? '<span class="head">' + h + '</span>' : '';
 }

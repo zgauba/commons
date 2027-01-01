@@ -3,6 +3,7 @@
 Object.assign(JC_STRINGS.en, {
     ca_tab_protocols: "Protocols",
     ca_pr_programme: "Programme Only",
+    ca_pr_howto: "Commons How To",
     ca_pr_hidden: "Hidden",
     ca_pr_edit: "Edit Pages",
     ca_pr_updated: "Updated {d} by the Cats coordinators",
@@ -40,6 +41,7 @@ Object.assign(JC_STRINGS.en, {
 Object.assign(JC_STRINGS.ar, {
     ca_tab_protocols: "الإرشادات",
     ca_pr_programme: "للبرنامج فقط",
+    ca_pr_howto: "دليل كومنز",
     ca_pr_hidden: "مخفية",
     ca_pr_edit: "تعديل الصفحات",
     ca_pr_updated: "حدّثها منسّقو القطط في {d}",
