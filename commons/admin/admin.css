@@ -144,7 +144,7 @@ label.check span b{display:block}
 .metfold[open]{padding-bottom:14px}
 .numboxes + .help, .numboxes + .help + *, .metfold .help + *, .metfold * + .help{margin-top:10px}   /* nothing touches */
 /* numbers to compare, for several things (NTK, Platform Metrics): each name on its own line, its numbers under their headings */
-.numname{margin:0; font-size:inherit; line-height:inherit; flex-basis:100%}
+.numname{margin:0; font-size:inherit; line-height:inherit}
 .numtable{width:100%; table-layout:fixed; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums}
 .numtable :is(th, td){padding:0 0 7px; text-align:start; vertical-align:top; white-space:nowrap}
 .numtable thead th{padding-bottom:4px; color:var(--jc-muted); font-size:12px; font-weight:700}

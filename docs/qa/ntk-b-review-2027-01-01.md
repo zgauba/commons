@@ -33,3 +33,5 @@ Evaluator round 1 (interim): 17 PASS, 1 FAIL, 1 HUMAN, 1 CI-LATER, 2 DEFERRED, N
 |---|---|---|
 | 19 | P5 didn't say what the hosts keep about the tapped address | **Fixed**: P5 says it, with sources |
 | 14 | At 320 px a name broke inside a word; the cards differed a little from Modules; the table is Zeeshan's to accept | **Fixed**: each name has its own line with its numbers under it, in the same cards as Modules. New check in the 320 px test; it failed on a planted break, EN and AR. `metrics`, `strings-parity` and pictures: 90 passed, both browsers. The table itself: Zeeshan asked for it, his to accept |
+
+Fourth review, head `e39da822`: approve, 0 critical, 0 high, 0 medium, 4 low. **Fixed**: the word-break check reads every name, not only the first; a style that never applied is gone; "pending" in contract row 15 and a stale word in `design.md`. **Accepted**: some screen readers may not repeat the kind's name with each number (`scope="rowgroup"`); read in order it is right, and only the platform owner opens this page.

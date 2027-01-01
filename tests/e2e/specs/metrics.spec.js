@@ -434,12 +434,12 @@ test.describe("NTK: the Notifications part", () => {
         return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
       }));
       expect(lines).toEqual(Array(14).fill(1));
-      const broken = await card(page, "Jubail Commons").locator("tbody th").first().evaluate((th) => {       // a name wraps between words, never inside one
+      const broken = await card(page, "Jubail Commons").locator("tbody th").evaluateAll((ths) => ths.flatMap((th) => {       // a name wraps between words, never inside one
         const n = document.createTreeWalker(th, NodeFilter.SHOW_TEXT).nextNode(), out = [];
         for (const m of n.data.matchAll(/\S+/g)) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
           if (new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1) out.push(m[0]); }
         return out;
-      });
+      }));
       expect(broken).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
       const [table, box] = await card(page, "Jubail Commons").evaluate((li) => [li.querySelector("table").getBoundingClientRect().width, li.clientWidth - 2 * parseFloat(getComputedStyle(li).paddingLeft)]);
