@@ -93,7 +93,8 @@ function jcPushTurnOn(key){
    kind's name and "when" line in strings/wp.js (wp_kind_*, wp_when_*). `org` = organizer kind (shown to community
    admins and that module's admins only; `roles` = the scopes, when they aren't just the module's own). `title` = a group
    that is not a section (NTF-c): always there, with this string as its name; `needs` = a kind in it that is sent only
-   while one of these sections is on (the server's rule: jc_private.push_section_on). Shared by My Home and the sign-up step (AHS). */
+   while one of these sections is on (the server's rule: jc_private.push_section_on); `role` = only for this one of the module's
+   roles, and community admins (CVP: coordinators, not volunteers). Shared by My Home and the sign-up step (AHS). */
 var JC_PUSH_MODULES = [
   { key: "events", icon: "events", kinds: [{ k: "event_open" }, { k: "event_changed" }, { k: "event_starting" }, { k: "event_todo", org: true }] },
   { key: "bookings", icon: "bookings", kinds: [{ k: "booking_cancelled" }, { k: "booking_soon" }] },
@@ -102,7 +103,7 @@ var JC_PUSH_MODULES = [
   { key: "marketplace", icon: "marketplace", kinds: [{ k: "market_check" }, { k: "market_ended" }] },
   { key: "borrow", icon: "borrow", kinds: [{ k: "borrow_request" }, { k: "borrow_accepted" }, { k: "borrow_declined" }, { k: "borrow_due" }, { k: "borrow_overdue" }, { k: "borrow_check" }] },
   { key: "home", icon: "house", title: "wp_mod_home", kinds: [{ k: "home_member" }] },
-  { key: "cats", icon: "cats", roles: ["cats", "cats_vol"], kinds: [{ k: "cat_report", org: true }, { k: "cat_vet_due", org: true }, { k: "cat_incident", org: true }] },
+  { key: "cats", icon: "cats", roles: ["cats", "cats_vol"], kinds: [{ k: "cat_report", org: true }, { k: "cat_vet_due", org: true }, { k: "cat_incident", org: true }, { k: "cat_problem", org: true, role: "cats" }] },
   { key: "admins", icon: "tools", title: "mh_organizer", kinds: [{ k: "admin_pin", org: true }, { k: "admin_left", org: true }, { k: "admin_reports", org: true, needs: ["marketplace", "borrow"] }, { k: "admin_moderation", org: true }, { k: "admin_full", org: true }] }
 ];
 /* may this person choose the module's organizer kinds? The server's rule (jc_private.push_role_covers) */
@@ -113,9 +114,9 @@ function jcPushOrg(m, me){
 /* the groups this person may see, by name: a module that is on for the community, with the kinds they may choose */
 function jcPushGroups(cfg, me){
   return JC_PUSH_MODULES.filter(function(m){ return m.title || jcModuleOn(cfg, m.key); }).map(function(m){
-    var org = jcPushOrg(m, me);
+    var org = jcPushOrg(m, me), sc = (me && me.admin_scopes) || [];
     return { key: m.key, name: m.title ? jcT(m.title) : jcModName(m.key), icon: m.icon, kinds: m.kinds.filter(function(x){
-      return (!x.org || org) && (!x.needs || x.needs.some(function(n){ return jcModuleOn(cfg, n); })); }).map(function(x){ return x.k; }) };
+      return (!x.org || org) && (!x.role || sc.indexOf(x.role) >= 0 || sc.indexOf("community") >= 0) && (!x.needs || x.needs.some(function(n){ return jcModuleOn(cfg, n); })); }).map(function(x){ return x.k; }) };
   }).filter(function(g){ return g.kinds.length; });
 }
 function jcPushKindList(cfg, me){ return [].concat.apply([], jcPushGroups(cfg, me).map(function(g){ return g.kinds; })); }

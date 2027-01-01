@@ -1758,8 +1758,10 @@ test("CC-5: a coordinator logs a vet visit — cats, what was done, vaccine, lin
   // D9: the vaccine box shows in place, no redraw. Proved by the same checkbox element surviving the tick, not by focus:
   // whether a click focuses a checkbox is up to the browser (WebKit often doesn't), which made a focus check flaky.
   await page.locator('[data-vtdone="vaccination"]').evaluate((n) => { n.dataset.keep = "1"; });
+  await expect(page.locator("#caVtSets")).toHaveText("");
   await page.locator('[data-vtdone="sterilisation"]').check();
   await page.locator('[data-vtdone="vaccination"]').check();
+  await expect(page.locator("#caVtSets")).toHaveText("Saving also marks the chosen cats as sterilised, with the clinic as the source.");   // CVP
   await expect(page.locator("#caVtVacBox")).toBeVisible();
   await expect(page.locator('[data-vtdone="vaccination"][data-keep="1"]')).toBeChecked();   // same node: nothing redrew
   await page.locator("#caVtSave").click();
@@ -1776,11 +1778,52 @@ test("CC-5: a coordinator logs a vet visit — cats, what was done, vaccine, lin
   await expect(page.locator("#caVtSharedHelp")).toContainText("Never the clinic, the note or names.");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/cats-vet-form.png", fullPage: true });
   await page.locator("#caVtSave").click();
-  await expect(page.locator("#msg")).toHaveText("Vet visit saved.");
+  await expect(page.locator("#msg")).toHaveText("Vet visit saved, and the cats' records match it. Also check ear tip, TNVR stage and status.");
   expect(sink.vet.p_fields).toEqual({ visited_on: expect.stringMatching(/^\d{4}-\d\d-\d\d$/), clinic: "Jubail Vet",
     done: ["sterilisation", "vaccination"], vaccine: "rabies", vaccine_name: "Rabisin", next_due: isoIn(365), invoice_no: null,
     doc_url: DRIVE, shared: true, note: null, cats: [K1, K2] });                                       // exact
   await expect(page.locator("#caTab_log")).toHaveAttribute("aria-selected", "true");                     // back on Activity
+});
+
+for (const lang of ["en", "ar"]) test(`CVP: a vet visit says what it changes on the cat, and the cat's page shows it at once (${lang})`, async ({ page }) => {
+  const T = { en: ["Saving also marks the chosen cats as chipped. Add each number on the cat's page.",
+      "Saving also marks the chosen cats as sterilised, with the clinic as the source, and as chipped. Add each chip number on the cat's page.",
+      "Vet visit saved, and the cats' records match it. Also check ear tip, TNVR stage and status.", "Vet visit saved.", "Not Confirmed", /Sterilised.*Jubail Vet/, "Chipped"],
+    ar: ["عند الحفظ تُسجَّل القطط المختارة أيضاً على أن لها شريحة. أضف كل رقم في صفحة القطة.",
+      "عند الحفظ تُسجَّل القطط المختارة أيضاً على أنها معقّمة، وتُذكر العيادة مصدراً، وأن لها شريحة. أضف رقم كل شريحة في صفحة القطة.",
+      "حُفظت الزيارة البيطرية، وسجلات القطط مطابقة لها. راجع أيضاً قص طرف الأذن ومرحلة TNVR والحالة.", "حُفظت الزيارة البيطرية.", "غير مؤكد", /معقّمة.*Jubail Vet/, "لديها شريحة"] }[lang];
+  if (lang === "ar") await page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
+  const sink = { activity: [] }, rpc = vetBackend(["cats"], sink);
+  let sets = false;
+  rpc.jc_cat_vet_add = (a) => { sink.vet = a; sets = a.p_fields.done.includes("sterilisation"); return ok({ vet: vetItem(true) }); };
+  rpc.jc_cat_register = () => { const r = regFor(true);
+    Object.assign(r.cats[0], sets ? { sterilised: "yes", sterilised_source: "Jubail Vet", chip: "chipped", chip_number: null } : { sterilised: "unknown", sterilised_source: null, chip: "unscanned", chip_number: null });
+    return ok(r); };
+  await stubBackend(page, { rpc });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator(`[data-cat="${K1}"]`).click();
+  await expect(page.locator("#view")).toContainText(T[4]);
+  const open = async () => { await page.locator("#caPg_log").click(); await page.locator("#caCatVet").click(); };
+  const box = (k) => page.locator(`[data-vtdone="${k}"]`), line = page.locator("#caVtSets");
+  await open();
+  await box("checkup").check();
+  await expect(line).toHaveText("");                                            // nothing it would change
+  await page.locator("#caVtSave").click();
+  await expect(page.locator("#msg")).toHaveText(T[3]);
+  await page.locator("#caCatVet").click();
+  await box("microchip").check();
+  await expect(line).toHaveText(T[0]);
+  await box("sterilisation").check();
+  await expect(line).toHaveText(T[1]);
+  await page.locator("#caVtClinic").fill("Jubail Vet");
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + `/cvp-vet-${lang}.png`, fullPage: true });
+  await page.locator("#caVtSave").click();
+  await expect(page.locator("#msg")).toHaveText(T[2]);
+  expect(sink.vet.p_fields.done).toEqual(["sterilisation", "microchip"]);
+  await page.locator("#caPg_about").click();                                    // no reload
+  await expect(page.locator("#view")).toContainText(T[5]);
+  await expect(page.locator("#view")).toContainText(T[6]);
 });
 
 test("CC-5: vet entries in Activity — Vet chip asks the server; coordinators see the invoice + a safe Drive link; a volunteer gets no Hide and no Vet kind, and nothing the server didn't send", async ({ page }) => {

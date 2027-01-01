@@ -64,6 +64,7 @@ begin
            ('cat_incident', '{cat_incident}', null), ('event_todo', '{event_todo}', null), ('admin_pin', '{admin_pin}', null), ('admin_left', '{admin_left}', null),
            ('admin_reports', '{admin_reports}', null), ('admin_moderation', '{admin_moderation}', null), ('admin_full', '{admin_full}', null), ('cat_vet_due', '{cat_vet,cat_vet_overdue}', null),
            ('event_starting', null, 'in 2 hours is too late for an email; the event is in event_mine'), ('booking_soon', null, 'the same; the booking is in booking_mine'), ('test', null, 'it tests the phone'),
+           ('cat_problem', null, 'phone only (CVP): the problems are in Activity, and a digest line is its own change'),
            ('digest_alarm', null, 'the platform owner''s, about the digest itself: phone only')),
          -- the names of the digest's own lines: without the calls that ask the phone's rules by a kind's name
          src as (select coalesce(string_agg(regexp_replace(prosrc, 'push_(section_on|market_ok|has_role)\([^)]*\)', '', 'g'), ' '), '') as s from pg_proc
@@ -73,7 +74,7 @@ begin
            union all select 'no such notification: ' || w.kind from want w where (w.kind <> 'digest_alarm' or to_regprocedure('jc_private.digest_watch()') is not null /* DIG-b3: absent after its undo */) and not exists (select 1 from jc_push_kinds k where k.kind = w.kind)
            union all select 'neither a line nor a reason: ' || w.kind from want w where (w.lines is null) = (w.why is null)
            union all select 'no such line: ' || l from want w cross join unnest(w.lines) l cross join src where position('''' || l || '''' in src.s) = 0
-           union all select 'kinds: ' || count(*) from want having count(*) <> 29) z $b$ $f$
+           union all select 'kinds: ' || count(*) from want having count(*) <> 30) z $b$ $f$
   ] loop
     execute replace(e, '@', 'pg_temp.s87_');
   end loop;

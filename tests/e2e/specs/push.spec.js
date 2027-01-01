@@ -792,6 +792,10 @@ const LEADS = {
     await expect(page.locator("#caTab_log")).toHaveAttribute("aria-selected", "true");
     await expect(page.locator("#view")).toContainText("Grey tabby");
     expect(asked.map((a) => a.p_kind)).toEqual(["incident"]); }],
+  "a problem flagged on a visit (CVP)": [["cats"], "cats/?tab=log&kind=problem", async (page, { asked }) => {
+    await expect(page.locator("#caTab_log")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#caLk_problem")).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => asked.map((a) => a.p_kind)).toEqual(["problem"]); }],
   "vet due, a coordinator": [["cats"], "cats/?tab=cats", async (page) => {
     await expect(page.locator("#caVetDueHead")).toHaveText("Vet Due");
     await expect(page.locator("#caVetDue [data-cat]")).toHaveText([/Mittens/, /Caramel/, /Shadow/]); }],
@@ -827,7 +831,7 @@ for (const [name, [scopes, address, there]] of Object.entries(LEADS)) for (const
   });
 }
 /* the role ended between the notification and the tap: the page a resident sees, nothing of the item, no error */
-for (const address of ["cats/?tab=reports", "cats/?tab=log&kind=incident", "cats/?tab=cats", "cats/?cat=" + CAT(1), "admin/?open=health", "admin/?open=households", "marketplace/?tab=reports"]) {
+for (const address of ["cats/?tab=reports", "cats/?tab=log&kind=incident", "cats/?tab=log&kind=problem", "cats/?tab=cats", "cats/?cat=" + CAT(1), "admin/?open=health", "admin/?open=households", "marketplace/?tab=reports"]) {
   test(`NTF-c: the tap when the role has ended opens the ordinary page: ${address.replace(/=d.*/, "=…")}`, async ({ page }) => {
     const { calls } = await tapSetup(page, [], CATS3);
     await tap(page, address, true);

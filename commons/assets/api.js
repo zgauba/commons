@@ -752,8 +752,8 @@ function jcSafeNext(next){
            /* LSI: the listing a Marketplace or Borrow notification opens */
            /^\.\.\/marketplace\/\?listing=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(next) ||
            /* CC-7: the Cats page's report form / Reports queue links (incl. the old admin/?open=reports) survive sign-in;
-              NTF-c: and the tabs and the cat a notification opens */
-           /^\.\.\/cats\/\?(report=1|tab=(reports|cats|protocols|log(&kind=incident)?)|cat=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.test(next) ||
+              NTF-c, CVP: and the tabs and the cat a notification opens */
+           /^\.\.\/cats\/\?(report=1|tab=(reports|cats|protocols|log(&kind=(incident|problem))?)|cat=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.test(next) ||
            /* NTF-c: where the organizers' notifications lead */
            /^\.\.\/(admin\/\?open=(health|households)|marketplace\/\?tab=reports)$/.test(next)))
          ? next : "../";

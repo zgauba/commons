@@ -65,6 +65,8 @@ function vetInvoicesHtml(c){
 }
 
 /* ---------- the vet visit form (coordinators) ---------- */
+/* CVP: what the server also writes on the cats' own records (jc_private.cat_vet_apply); "" = nothing */
+function vetSets(w){ return w.done.sterilisation ? (w.done.microchip ? "both" : "ster") : w.done.microchip ? "chip" : ""; }
 function openVet(back, catIdOrNull){
   var cats = {};
   if (catIdOrNull) cats[catIdOrNull] = true;
@@ -95,6 +97,7 @@ function vetView(){
     '<fieldset><legend>' + esc(jcT("ca_vt_done")) + '</legend>' + VET_DONE.map(function(k){
       return '<label class="check"><input type="checkbox" data-vtdone="' + k + '"' + (w.done[k] ? ' checked' : '') + off + '> <span>' + esc(jcT("ca_vt_d_" + k)) + '</span></label>';
     }).join("") + '</fieldset>' +
+    '<p class="help" id="caVtSets" role="status">' + (vetSets(w) ? esc(jcT("ca_vt_sets_" + vetSets(w))) : '') + '</p>' +
     /* D9: ticking Vaccination shows the vaccine fields in place (hidden, not removed) */
     '<div class="jcstack" id="caVtVacBox"' + (w.done.vaccination ? '' : ' hidden') + '>' +
       jcPillsHtml({ id: "caVtVac", legend: jcT("ca_vt_vaccine"), attr: "data-vtvac", idPrefix: "caVtVac_", pressed: w.vaccine, off: off,
@@ -118,6 +121,7 @@ function vetView(){
   each("[data-vtdone]", function(b){
     w.done[b.dataset.vtdone] = b.checked;
     if (b.dataset.vtdone === "vaccination") el("caVtVacBox").hidden = !b.checked;
+    el("caVtSets").textContent = vetSets(w) ? jcT("ca_vt_sets_" + vetSets(w)) : "";
   }, "change");
   each("[data-vtvac]", function(b){
     w.vaccine = b.dataset.vtvac;
@@ -139,14 +143,15 @@ function vetView(){
     if (w.due && (!jcIsDate(w.due) || w.due <= w.on || w.due > vetPlus5(w.on))) return stop("BAD_DUE", "caVtDue");
     if (url && !vetOk(url)) return stop("BAD_LINK", "caVtUrl");
     if (w.shared && !inv && !url) return stop("NO_INVOICE", "caVtInv");
+    var saved = vetSets(w) ? "ca_vt_saved_sets" : "ca_vt_saved";
     busy = true; draw();
     rpc("jc_cat_vet_add", { p_fields: {
       visited_on: w.on, clinic: w.clinic.trim() || null, done: done, vaccine: vac || null,
       vaccine_name: vac ? (w.vname.trim() || null) : null, next_due: w.due || null, invoice_no: inv || null, doc_url: url || null,
       shared: w.shared, note: w.note.trim() || null, cats: cats } }).then(function(){
-      busy = false; logReset(); vetBack(); jcShowOk(jcT("ca_vt_saved"));
-      /* the cats' vaccines changed: re-read the register quietly; the cat page redraws when it lands (as save() does) */
-      rpc("jc_cat_register").then(function(r){ reg = r; if (current === "cat") { draw(); jcShowOk(jcT("ca_vt_saved")); } }, function(){});
+      busy = false; logReset(); vetBack(); jcShowOk(jcT(saved));
+      /* the cats' vaccines and records changed: re-read the register quietly; the cat page redraws when it lands (as save() does) */
+      rpc("jc_cat_register").then(function(r){ reg = r; if (current === "cat") { draw(); jcShowOk(jcT(saved)); } }, function(){});
     }, function(err){ busy = false; draw(); var c = (err && err.code) || "UNKNOWN"; caMsg(c === "NO_CAT" ? "NO_CAT_VET" : c === "BAD_DATE" ? "BAD_DATE_VET" : c); });
   });
   jcPetPhotoFill();

@@ -15,7 +15,7 @@
    history, a cat's history, the two forms). The vet log (CC-5) is vet.js. CC-7b: residents report a stray cat
    (report.js: the form + My reports at the foot of the Cats tab) and coordinators work the reports queue (reports.js:
    the Reports tab; HV2b: volunteers get it read-only — open reports, no number or home, no actions). ?report=1 opens
-   the form; ?tab=reports the queue. NTF-c, where a notification leads (programme only): ?tab=cats, ?tab=log (&kind=incident),
+   the form; ?tab=reports the queue. NTF-c, where a notification leads (programme only): ?tab=cats, ?tab=log (&kind=incident|problem),
    ?cat=<id>. CC-8c: the Protocols tab, its pages and their editor are protocols.js (?tab=protocols, everyone). */
 
 JC_PET_PHOTO_ICON = "cats";           /* no photo here = the cat's head, not the paw: every tile, thumb and the viewer */
@@ -25,7 +25,7 @@ var places = null, prog = null, loadErr = null, busy = false, map = null;
 var tab = "cats";                     /* the programme's tabs: cats · log (CC-4 Activity) · reports (HV2b: volunteers too) · areas (coordinators) · stations · protocols (CC-8c, everyone) */
 var params = new URLSearchParams(location.search);
 var OPEN_CAT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(params.get("cat") || "") ? params.get("cat") : null;
-var OPEN_INCIDENTS = params.get("tab") === "log" && params.get("kind") === "incident";
+var OPEN_KIND = params.get("tab") === "log" && ["incident", "problem"].indexOf(params.get("kind")) >= 0 ? params.get("kind") : null;
 var openOnLoad = params.get("report") === "1" ? "report" : OPEN_CAT ? "cat"
   : ["reports", "cats", "log", "protocols"].indexOf(params.get("tab")) >= 0 ? params.get("tab") : null;   /* CC-7b, NTF-c links */
 var reg = null, pubCats = null;       /* CC-3: the register (programme) · the residents' cat list */
@@ -870,7 +870,7 @@ paint();
 jcPageState().then(function(s){
   state = s;
   var back = "../cats/" + (openOnLoad === "report" ? "?report=1" : openOnLoad === "cat" ? "?cat=" + OPEN_CAT
-    : openOnLoad ? "?tab=" + openOnLoad + (OPEN_INCIDENTS ? "&kind=incident" : "") : "");   /* jcSafeNext */
+    : openOnLoad ? "?tab=" + openOnLoad + (OPEN_KIND ? "&kind=" + OPEN_KIND : "") : "");   /* jcSafeNext */
   if (s.status === "signed_out") { location.replace("../account/?next=" + encodeURIComponent(back)); return; }
   if (s.status === "not_member") { location.replace("../account/?view=join&next=" + encodeURIComponent(back)); return; }
   return jcAnon("jc_config_get", { p_community: s.me.community }).catch(function(){ return null; }).then(function(c){
@@ -886,7 +886,7 @@ jcPageState().then(function(s){
       if (current !== "home") return;
       if (open === "cat" && catFind(reg, OPEN_CAT)) { catId = OPEN_CAT; return show("cat"); }
       if (open && open !== "cat") tab = open;
-      if (open === "log" && OPEN_INCIDENTS) actKind = "incident";
+      if (open === "log" && OPEN_KIND) actKind = OPEN_KIND;
       show("home");
     });
   });

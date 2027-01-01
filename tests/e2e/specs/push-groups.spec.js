@@ -27,7 +27,7 @@ const SECTIONS = ["events", "bookings", "pets", "community", "marketplace", "bor
 const BOOKINGS = ["booking_cancelled", "booking_soon"], PETS = ["pet_missing", "pet_seen", "pet_found"], PARCEL = ["parcel"],
   MARKET = ["market_check", "market_ended"],
   BORROW = ["borrow_request", "borrow_accepted", "borrow_declined", "borrow_due", "borrow_overdue", "borrow_check"],
-  CATS = ["cat_report", "cat_vet_due", "cat_incident"], ADMINS = ["admin_pin", "admin_left", "admin_reports", "admin_moderation", "admin_full"];
+  CATS_VOL = ["cat_report", "cat_vet_due", "cat_incident"], CATS = CATS_VOL.concat("cat_problem"), ADMINS = ["admin_pin", "admin_left", "admin_reports", "admin_moderation", "admin_full"];
 const inEvents = (page) => page.locator("#pushList-events li[data-kind]");
 const lit = (page) => page.locator('#pushKinds button[data-kind][aria-checked="true"]').evaluateAll((bs) => bs.map((b) => b.dataset.kind));
 
@@ -256,7 +256,7 @@ for (const [name, [admin_scopes, extra]] of Object.entries(ROLES)) for (const la
     const { b, calls } = await setup(page, { modules: ["pets", "cats"], me: Object.assign({}, MEMBER, { admin_scopes }), kinds: ["pet_seen"] });
     if (lang === "ar") await page.locator("#langBtn").click();
     const titles = { pets: ["Pets", "الحيوانات الأليفة"], home: ["Your Home", "منزلك"], cats: ["Cats", "القطط"], admins: ["Organizer Tools", "أدوات المنظمين"] };
-    const groups = ["pets", "home", ...extra], kinds = { home: ["home_member"], cats: CATS, admins: NO_REPORTS };
+    const groups = ["pets", "home", ...extra], kinds = { home: ["home_member"], cats: admin_scopes.includes("cats_vol") ? CATS_VOL : CATS, admins: NO_REPORTS };   // a flagged problem: coordinators and community admins (CVP)
     await expect(page.locator("#pushKinds .pushmod")).toHaveText(groups.map((g) => titles[g][lang === "en" ? 0 : 1]));
     let on = ["pet_seen"];
     for (const g of groups.slice(1)) {
@@ -268,7 +268,7 @@ for (const [name, [admin_scopes, extra]] of Object.entries(ROLES)) for (const la
     }
     if (extra.length) {
       await page.locator('#pushKinds button[data-kind="cat_vet_due"]').click();
-      await expect(count(page, "cats")).toHaveText(lang === "en" ? "2 of 3 on" : "2 من 3 مفعّلة");
+      await expect(count(page, "cats")).toHaveText(lang === "en" ? `${kinds.cats.length - 1} of ${kinds.cats.length} on` : `${kinds.cats.length - 1} من ${kinds.cats.length} مفعّلة`);
       await expect(page.locator("#pushMsg")).toHaveText(lang === "en" ? "Saved." : "تم الحفظ.");
       expect(b.st.kinds).toEqual(on.filter((k) => k !== "cat_vet_due"));
     }

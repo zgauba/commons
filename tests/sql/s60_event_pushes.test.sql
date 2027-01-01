@@ -108,7 +108,7 @@ begin
          and t.tgname <> 'jc_cat_howto_add' /* CHT, absent after its undo; not a push (s102) */
          and t.tgname not like '%\_runs\_commons' /* RMV, absent after its undo; not pushes (s95) */)
      is distinct from array['jc_admin_grants.jc_admin_grants_push', 'jc_admin_notices.jc_admin_notices_push', 'jc_admin_notices.jc_admin_notices_push_admins',   -- NTF-c: + a role given, new notices
-                            'jc_bookings.jc_bookings_push', 'jc_cat_incidents.jc_cat_incidents_push', 'jc_digest_prefs.jc_digest_prefs_day' /* DIG-a4 */, 'jc_events.jc_events_digest_opened' /* DIG-a2 */, 'jc_events.jc_events_inb_time', 'jc_events.jc_events_push',
+                            'jc_bookings.jc_bookings_push', 'jc_cat_incidents.jc_cat_incidents_push', 'jc_cat_visits.jc_cat_visits_push' /* CVP */, 'jc_digest_prefs.jc_digest_prefs_day' /* DIG-a4 */, 'jc_events.jc_events_digest_opened' /* DIG-a2 */, 'jc_events.jc_events_inb_time', 'jc_events.jc_events_push',
                             /* === FBR === */ 'jc_feedback.jc_feedback_contact_gone',   /* === end FBR === */
                             'jc_home_members.jc_home_members_parcels',   -- PN: an emptied home keeps no parcel alerts
                             'jc_home_members.jc_home_members_push', 'jc_home_members.jc_home_members_push_left',   -- NTF-c
