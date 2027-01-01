@@ -76,7 +76,13 @@
   }
 
   var leaving = false;    /* on the way to a tapped notification's page: a reload now would cancel that */
-  function leave(url){ leaving = true; setTimeout(function(){ leaving = false; }, 30000); location.assign(url); }   /* never left (offline): updates resume */
+  /* NTK: the address without a notification's mark */
+  function bare(url){ var u = new URL(url); u.searchParams.delete("jcn"); return u.href; }
+  function leave(url){
+    leaving = true; setTimeout(function(){ leaving = false; }, 30000);   /* never left (offline): updates resume */
+    /* already on that page: the mark alone makes the address a new one, which must not add a step to Back */
+    if (bare(url) !== url && bare(url) === bare(location.href)) location.replace(url); else location.assign(url);
+  }
   window.addEventListener("pageshow", function(e){        /* back here with Back, page kept alive: that notification is done with */
     if (!e.persisted) return;
     leaving = false;

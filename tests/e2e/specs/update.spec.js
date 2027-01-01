@@ -2,6 +2,8 @@
 // ETag a page script reports. Idle page → reloads itself; mid-form → banner, no reload.
 const { test, expect } = require("@playwright/test");
 const { stubBackend } = require("./stub");
+const { signIn } = require("./backends");
+const { MARK, marked, openedRpc } = require("./push-backend");
 
 /* deploy() switches the file's etag; polls() = how many update checks have asked for it so far. Tests wait for checks by
    count, never by a fixed sleep: on a slow runner the first check (the baseline) can come late, and a deploy before it
@@ -136,13 +138,13 @@ test.describe("a notification tapped while the page is open", () => {
     expect(page.url()).toBe(from);
   });
 
-  test("already there: loads again, so it isn't showing old news, and adds no step to Back", async ({ page }) => {
+  for (const link of ["a plain link", "a link with a mark"]) test(`already there, ${link}: loads again, so it isn't showing old news, and adds no step to Back`, async ({ page }) => {
     await stubBackend(page);
     await page.goto("help/");
     await mark(page);
     const n = await page.evaluate(() => history.length), here = page.url();
     const loaded = page.waitForEvent("load");
-    await tap(page, here).catch(() => {});
+    await tap(page, link === "a plain link" ? here : marked(here)).catch(() => {});
     await loaded;
     expect(await same(page)).toBe(false);
     expect(page.url()).toBe(here);
@@ -152,19 +154,23 @@ test.describe("a notification tapped while the page is open", () => {
   for (const [lang, text] of [["en", "Tap to open your notification. Anything unsaved here will be lost."], ["ar", "اضغط لفتح إشعارك. سيضيع أي شيء لم تحفظه هنا."]]) {
     test(`half-typed form (${lang}): stays, with a banner that opens the newest one`, async ({ page }) => {
       await page.addInitScript((l) => localStorage.setItem("jc_lang", l), lang);
-      await stubBackend(page);
-      await page.goto("account/");
-      await page.locator("#email").fill("half-typed@exa");
+      const { calls } = await stubBackend(page, { rpc: openedRpc });
+      const opened = () => calls.filter((c) => c.name === "jc_push_opened").map((c) => c.args.p_mark);
+      await signIn(page);
+      await page.goto("home/?tab=account");
+      await page.locator("#dname").fill("Half typ");
       const root = new URL("../", page.url()).href;
       await mark(page);
-      expect(await tap(page, root + "events/?id=1")).toBe(true);      // answered: the worker must not move the page itself
-      expect(await tap(page, root + "help/")).toBe(true);
+      expect(await tap(page, marked(root + "events/?id=1", "older"))).toBe(true);      // answered: the worker must not move the page itself
+      expect(await tap(page, marked(root + "bookings/"))).toBe(true);
       await expect(page.locator("#jcOpen")).toHaveCount(1);
       await expect(page.locator("#jcOpen")).toHaveText(text);
       expect(await same(page)).toBe(true);
-      await expect(page.locator("#email")).toHaveValue("half-typed@exa");
+      await expect(page.locator("#dname")).toHaveValue("Half typ");
+      expect(opened()).toEqual([]);                                    // NTK: not opened until the banner is tapped
       await page.locator("#jcOpen").click();
-      await page.waitForURL(root + "help/");
+      await page.waitForURL(root + "bookings/");
+      await expect.poll(opened).toEqual([MARK]);                       // and only the one that was opened
     });
   }
 

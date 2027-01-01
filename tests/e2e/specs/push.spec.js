@@ -3,8 +3,8 @@
 // worker stays blocked, so nothing here proves delivery (that is the device check, row 10).
 const { test, expect } = require("@playwright/test");
 const { stubBackend, MEMBER, MEMBER_NO_HOME } = require("./stub");
-const { signIn, adminBackend, courtsBackend, petsBackend, petId } = require("./backends");
-const { pushBackend, fakePush, pushLog, KEY1, KEY2, P256, AUTH, EP1, EP2, ORDER, openGroups } = require("./push-backend");
+const { signIn, adminBackend, courtsBackend, petsBackend, petId, eventsBackend, LIVE_ID } = require("./backends");
+const { pushBackend, fakePush, pushLog, KEY1, KEY2, P256, AUTH, EP1, EP2, ORDER, openGroups, MARK, marked, openedRpc } = require("./push-backend");
 const { marketBackend, mkId } = require("./market-backend");
 const mco = require("./mco-backend");
 const { settle } = require("./settle");
@@ -748,26 +748,30 @@ const catRow = (n, name, extra) => Object.assign({ id: CAT(n), code: "C-00" + n,
 const INCIDENT = { kind: "incident", id: "ffffffff-0000-4000-8000-0000000000e1", at: "2026-11-18T05:00:00Z", happened_at: "2026-11-18T05:00:00Z", logged_at: "2026-11-18T05:10:00Z",
   outcome: "injured", lat: 24.53, lng: 54.43, cat: null, description: "Grey tabby", note: null, by: "Vera", edited: false, mine: false, hidden: false, can_hide: false, can_edit: false };
 const NOTICE = { id: 31, kind: "push_failed", created_at: "2026-12-16T07:25:00Z", home: null, detail: { kind: "admin_pin", error: "23514" } };
+const LISTING = { id: mkId(1), kind: "sale", category: "tools_garden", title: "Oak table", price: 40, created_at: "2026-12-01T06:00:00Z",
+  home: { village: "seef-al-jubail", type: "villa", building: null, number: "40" }, contact: "+971501234567" };
 /* every section on, for someone with these roles; anyone can be refused exactly as the server refuses them */
 async function tapSetup(page, scopes, cats) {
   const me = Object.assign({}, MEMBER, { admin_scopes: scopes }), coord = scopes.some((s) => ["cats", "community"].includes(s)), prog = coord || scopes.includes("cats_vol");
   const asked = [], base = pushBackend({ modules: ALL_MODULES.modules, me }).rpc, only = (ok1, body) => () => (ok1 ? { status: 200, body } : { status: 400, body: { message: "NOT_ADMIN" } });
-  const rpc = Object.assign({}, marketBackend({ borrow: true, me }).rpc, adminBackend({ scopes, notices: [NOTICE] }).rpc, {
+  const rpc = Object.assign({}, eventsBackend().rpc, courtsBackend().rpc, petsBackend().rpc, marketBackend({ borrow: true, me, listings: [LISTING] }).rpc, adminBackend({ scopes, notices: [NOTICE] }).rpc, {
     jc_cat_places: only(true, { areas: [{ id: AREA, name: "Souk" }], stations: [] }), jc_cats_public: only(true, { cats: cats.map((c) => ({ id: c.id, code: c.code, name: c.name, status: c.status, photos: [] })) }),
     jc_cat_programme: only(prog, { can_edit: coord, areas: [{ id: AREA, name: "Souk", archived: false, stations: 1 }], stations: [], people: [] }),
     jc_cat_register: only(prog, { can_edit: coord, cats }), jc_stray_reports_mine: only(true, []), jc_cat_reports_list: only(prog, []),
     jc_cat_activity: (a) => { asked.push(a); return prog ? { status: 200, body: { items: [INCIDENT], more: false, can_edit: coord } } : { status: 400, body: { message: "NOT_ADMIN" } }; },
     jc_admin_homes_list: only(scopes.includes("community"), { pending: [{ invite_id: "inv-1", home_id: "h7", requester: "d•••@example.com", created_at: "2026-11-05T12:00:00Z" }],
       homes: [{ id: "h7", village: "ain-al-maha", type: "villa", building: null, number: "7", lat: 24.53, lng: 54.43, flags: {}, created_at: "2026-11-03T09:00:00Z", members: [] }] }),
-  }, { jc_config_get: base.jc_config_get, jc_me_get: base.jc_me_get });
+  }, openedRpc, { jc_config_get: base.jc_config_get, jc_me_get: base.jc_me_get });
   const stub = await stubBackend(page, { rpc });
   return { calls: stub.calls, asked };
 }
-/* a tap on the phone: signed in, or signed out since (the sign-in screen comes first, then the same place) */
+/* a tap on the phone: signed in, or signed out since (the sign-in screen comes first, then the same place). The link carries
+   NTK's mark, which no address shows afterwards, the way back after sign-in included */
 async function tap(page, address, signedIn) {
-  if (signedIn) { await signIn(page); await page.goto(address); return; }
-  await page.goto(address);
+  if (signedIn) { await signIn(page); await page.goto(marked(address)); return; }
+  await page.goto(marked(address));
   await expect(page).toHaveURL(/\/account\/\?next=/);
+  expect(page.url()).not.toContain("jcn");
   await page.locator("#email").fill("a@example.com");
   await page.locator("#password").fill("correct-horse");
   await page.locator("#go").click();
@@ -775,6 +779,13 @@ async function tap(page, address, signedIn) {
 const CATS3 = [catRow(1, "Caramel", { yours: true, vet_due: DUE }), catRow(2, "Mittens", { yours: true, vet_due: OLD }), catRow(3, "Shadow", { yours: false, vet_due: DUE }),
   catRow(4, "Biscuit", { yours: true, vet_due: LATER })];
 const LEADS = {
+  "an event": [[], "events/?id=" + LIVE_ID, (page) => expect(page.locator("#view h1")).toContainText("National Day Gathering")],
+  "a booking": [[], "bookings/?tab=mine", async (page, { signedIn }) => {                 // signed out first: Bookings itself, with or without a mark
+    await expect(page.locator(signedIn ? "#bkMineBox" : "#bkCourts")).toBeVisible(); }],
+  "a pet": [[], "pets/?pet=" + petId(2), async (page) => {
+    await expect(page.locator("#view")).toContainText("Luna"); await expect(page.locator("#view")).not.toContainText("Ginger"); }],
+  "a listing": [[], "marketplace/?listing=" + mkId(1), async (page, { signedIn }) => {     // signed out first: the Commons home, with or without a mark (jcSafeNext)
+    if (signedIn) await expect(page.locator("#view h1")).toContainText("Oak table"); else await expect(page.locator("#hub")).toBeVisible(); }],
   "someone joined your home": [[], "home/?tab=household", async (page) => {
     await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true"); await expect(page.locator("#view")).toContainText("Household"); }],
   "a new cat report, a volunteer": [["cats_vol"], "cats/?tab=reports", (page) => expect(page.locator("#caTab_reports")).toHaveAttribute("aria-selected", "true")],
@@ -807,7 +818,13 @@ for (const [name, [scopes, address, there]] of Object.entries(LEADS)) for (const
   test(`NTF-c: the tap opens its screen${signedIn ? "" : ", after signing in first"}: ${name}`, async ({ page }) => {
     const x = await tapSetup(page, scopes, CATS3);
     await tap(page, address, signedIn);
-    await there(page, x);
+    const sent = () => named(x.calls, "jc_push_opened").map((c) => [c.args, c.signedIn]), once = [[{ p_mark: MARK }, true]];
+    if (!signedIn) expect(sent()).toEqual([]);                                             // not before the sign-in
+    await there(page, { ...x, signedIn });
+    await expect.poll(sent).toEqual(once);
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem("jc_opened"))).toBeNull();
+    expect(page.url()).not.toContain("jcn");
+    if (!signedIn) { await page.goto("home/"); await expect(page.locator("#tabbar")).toBeVisible(); await settle(page); expect(sent()).toEqual(once); }   // row 22: never again
   });
 }
 /* the role ended between the notification and the tap: the page a resident sees, nothing of the item, no error */

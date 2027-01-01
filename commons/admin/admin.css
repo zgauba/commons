@@ -143,6 +143,14 @@ label.check span b{display:block}
 .metfold{border-top:1px solid var(--jc-line)}
 .metfold[open]{padding-bottom:14px}
 .numboxes + .help, .numboxes + .help + *, .metfold .help + *, .metfold * + .help{margin-top:10px}   /* nothing touches */
+/* numbers to compare, for several things (NTK, Platform Metrics): each name on its own line, its numbers under their headings */
+.numname{margin:0; font-size:inherit; line-height:inherit}
+.numtable{width:100%; table-layout:fixed; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums}
+.numtable :is(th, td){padding:0 0 7px; text-align:start; vertical-align:top; white-space:nowrap}
+.numtable thead th{padding-bottom:4px; color:var(--jc-muted); font-size:12px; font-weight:700}
+.numtable tbody th{padding:7px 0 2px; border-top:1px solid var(--jc-line); font-weight:400; white-space:normal; overflow-wrap:anywhere}
+html[dir="rtl"] .numtable tbody th{text-align:right}   /* dir="auto": a code is left-to-right, but lines up with the names */
+.numtable tbody td{font-weight:700}
 .notice.draftnote{border-color:var(--jc-warn); color:var(--jc-warn)}
 #ctStateNote{margin-bottom:12px}
 #ctForm .row label{flex:1 1 0}

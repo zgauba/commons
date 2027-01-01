@@ -4,6 +4,7 @@
    Every value is checked before it is drawn: a missing or odd number shows a dash, never a made-up zero. */
 
 var state = null, cfg = null, data = null, loadErr = null, loading = false;
+var pushNums = null, pushErr = null, pushAsk = 0;   /* NTK: jc_push_numbers(), read beside the rest; only its own part waits for it */
 
 function num(x){ return jcFinite(x) ? x : null; }
 function n0(x){ return num(x) === null ? "–" : String(x); }
@@ -37,6 +38,18 @@ function load(){
     if (!jcObj(d) || !jcObj(d.total) || !Array.isArray(d.communities)) throw { code: "UNKNOWN" };
     data = d;
   }, function(e){ loadErr = e && e.code || "UNKNOWN"; data = null; }).then(function(){ loading = false; draw(); });
+  loadPush();
+}
+function loadPush(){
+  var ask = ++pushAsk;                      /* after Refresh an earlier, slower answer is ignored */
+  rpc("jc_push_numbers").then(function(d){
+    if (!jcObj(d) || !Array.isArray(d.communities)) throw { code: "UNKNOWN" };
+    return { nums: d, err: null };
+  }).catch(function(e){ return { nums: null, err: e && e.code || "UNKNOWN" }; }).then(function(r){
+    if (ask !== pushAsk) return;
+    pushNums = r.nums; pushErr = r.err;
+    if (data) draw();
+  });
 }
 
 /* ---------- sections ---------- */
@@ -138,6 +151,60 @@ function modules(d){
   }));
 }
 
+/* NTK: notifications sent and opened, per community and kind. Opened is a minimum, so there are two numbers and never a
+   percentage. Nothing opened out of QUIET_MIN or more sent is said above the fold, where it shows without a tap. */
+var QUIET_MIN = 20;
+function kindName(k){
+  var own = "met_pk_" + k, wp = "wp_kind_" + k;
+  return jcT(own) !== own ? jcT(own) : jcT(wp) !== wp ? jcT(wp) : "\u2066" + String(k || "?") + "\u2069";   /* a code stays left-to-right in Arabic */
+}
+/* the kinds with something sent; a missing number isn't a zero, so that kind stays in */
+function kindsSent(c){
+  var n = arr(pushNums.communities).filter(function(p){ return p.id === c.id; })[0];
+  return arr(n && n.kinds).filter(function(k){ return k.sent_7 !== 0 || k.sent_28 !== 0; });
+}
+function quiet(list){
+  return list.reduce(function(t, k){ return t + (num(k.sent_7) || 0); }, 0) >= QUIET_MIN &&
+    list.every(function(k){ return k.opened_7 === 0; });
+}
+function pushWarnings(d){
+  if (pushErr) return [[jcT("met_g_push"), jcT("met_failed") + " " + jcErrText({ code: pushErr })]];
+  if (!pushNums) return [];
+  var out = [];
+  arr(d.communities).forEach(function(c){
+    var kinds = kindsSent(c);
+    if (quiet(kinds)) { out.push([commName(c), jcT("met_p_quiet")]); return; }      /* says it for each of its kinds too */
+    kinds.forEach(function(k){ if (quiet([k])) out.push([commName(c) + " · " + kindName(k.kind), jcT("met_p_quiet")]); });
+  });
+  return out;
+}
+function notifications(d){
+  if (!pushNums) return '<p class="help">' + esc(jcT("met_working")) + '</p>';
+  var to = jcIsDate(pushNums.to) ? jcDayText(pushNums.to) : "–";
+  return '<div class="help rich"><ul><li>' + esc(jcFmt("met_p_to", { d: to })) + '</li><li><b>' + esc(jcT("met_p_min")) + '</b> ' + esc(jcT("met_p_why")) + '</li></ul></div>' +
+    care(arr(d.communities).map(function(c, i){
+      var kinds = kindsSent(c), id = "metPushC" + i;
+      return '<li><h2 class="nm numname" id="' + id + '" dir="auto">' + esc(commLabel(c)) + '</h2>' +
+        (kinds.length ? kindTable(kinds, id) : '<span class="note">' + esc(jcT("met_p_none")) + '</span>') + '</li>';
+    }));
+}
+/* each kind's name has a line of its own, its four numbers under it: next to them a name broke inside a word at 320 px */
+function kindTable(kinds, by){
+  var two = '<th scope="col">' + esc(jcT("met_p_sent")) + '</th><th scope="col">' + esc(jcT("met_p_opened")) + '</th>';
+  return '<table class="numtable" aria-labelledby="' + by + '"><colgroup span="2"></colgroup><colgroup span="2"></colgroup><thead><tr><th colspan="2" scope="colgroup">' + esc(jcT("met_p_7")) +
+    '</th><th colspan="2" scope="colgroup">' + esc(jcT("met_p_28")) + '</th></tr><tr>' + two + two + '</tr></thead>' +
+    kinds.map(function(k){
+      return '<tbody><tr><th colspan="4" scope="rowgroup" dir="auto">' + esc(kindName(k.kind)) + '</th></tr><tr>' +
+        [k.sent_7, k.opened_7, k.sent_28, k.opened_28].map(function(n){ return '<td>' + esc(n0(n)) + '</td>'; }).join("") + '</tr></tbody>';
+    }).join("") + '</table>';
+}
+/* the last two parts; .jcstack puts the page's 12px around the lines between them */
+function modulesAndPush(d){
+  var warn = pushWarnings(d).map(function(w){ return '<p class="notice warn metquiet"><b dir="auto">' + esc(w[0]) + '</b><br>' + esc(w[1]) + '</p>'; }).join("");
+  var mod = fold("metMod", "met_g_mod", modules(d)), push = pushErr ? "" : fold("metPush", "met_g_push", notifications(d));
+  return warn ? '<div class="jcstack">' + mod + warn + push + '</div>' : mod + push;
+}
+
 /* ---------- page ---------- */
 function draw(){
   var html = '<h1>' + esc(jcT("met_title")) + '</h1>' + jcMsgBox();
@@ -162,7 +229,7 @@ function draw(){
   html += '<p class="sub">' + esc(jcFmt("met_updated", { t: gen })) + '</p>' +
     '<div class="row"><button class="btn ghost" type="button" id="metRefresh">' + esc(jcT("met_refresh")) + '</button></div>' +
     penetration(data) + activeUsers(data) + fold("metRet", "met_g_ret", retention(data)) + fold("metFunnel", "met_g_funnel", funnel(data)) +
-    fold("metSrc", "met_g_src", sources(data)) + fold("metMod", "met_g_mod", modules(data));
+    fold("metSrc", "met_g_src", sources(data)) + modulesAndPush(data);
   el("view").innerHTML = html;
   jcOn("metRefresh", load);
   Array.prototype.forEach.call(document.querySelectorAll("#view .metfold"), function(d){

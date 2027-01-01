@@ -68,7 +68,20 @@ Object.assign(JC_STRINGS.en, {
   met_m_borrow: "Borrow: {r} requested · {a} out now · {t} returned in 7 days",
   met_m_community: "The Community: {p} pages · {u} updated in 7 days",
   met_m_push: "Notifications: {d} devices · {a} accounts",
-  met_m_invites: "Invites: {o} open · {c} made in 24 h · {u} used in 24 h"
+  met_m_invites: "Invites: {o} open · {c} made in 24 h · {u} used in 24 h",
+  met_g_push: "Notifications",
+  met_p_to: "Counted up to {d}.",
+  met_p_min: "Opened is a minimum.",
+  met_p_why: "Not opened can also mean the phone never showed it, or the report was lost.",
+  met_p_7: "7 days",
+  met_p_28: "28 days",
+  met_p_sent: "Sent",
+  met_p_opened: "Opened",
+  met_p_none: "Nothing sent in 28 days.",
+  met_p_quiet: "None opened in 7 days. Check that notifications arrive.",
+  met_pk_test: "Test notification",
+  met_pk_digest_alarm: "The digest needs a look",
+  met_pk_updates: "Several at once"
 });
 Object.assign(JC_STRINGS.ar, {
   met_open: "مؤشرات المنصة",
@@ -138,5 +151,18 @@ Object.assign(JC_STRINGS.ar, {
   met_m_borrow: "الاستعارة: {r} مطلوبة · {a} مستعارة الآن · {t} أُعيدت خلال 7 أيام",
   met_m_community: "المجتمع: {p} صفحات · {u} مُحدَّثة خلال 7 أيام",
   met_m_push: "الإشعارات: {d} جهازًا · {a} حسابًا",
-  met_m_invites: "الدعوات: {o} مفتوحة · {c} أُنشئت خلال 24 ساعة · {u} استُخدمت خلال 24 ساعة"
+  met_m_invites: "الدعوات: {o} مفتوحة · {c} أُنشئت خلال 24 ساعة · {u} استُخدمت خلال 24 ساعة",
+  met_g_push: "الإشعارات",
+  met_p_to: "العدّ حتى {d}.",
+  met_p_min: "عدد ما فُتح حدّ أدنى.",
+  met_p_why: "ما لم يُفتح قد يعني أيضًا أن الهاتف لم يعرضه، أو أن بلاغ فتحه ضاع.",
+  met_p_7: "7 أيام",
+  met_p_28: "28 يومًا",
+  met_p_sent: "أُرسل",
+  met_p_opened: "فُتح",
+  met_p_none: "لم يُرسل شيء خلال 28 يومًا.",
+  met_p_quiet: "لم يُفتح أي إشعار خلال 7 أيام. تحقق من وصول الإشعارات.",
+  met_pk_test: "إشعار تجريبي",
+  met_pk_digest_alarm: "بريد كومنز يحتاج إلى مراجعة",
+  met_pk_updates: "عدة إشعارات معًا"
 });

@@ -68,8 +68,9 @@ for f in "$dir"/*.sql $before $after $around "$@"; do
 done
 if [ -n "$check" ]; then exit 0; fi
 
-# 00_grants first, then the slices in the order the shell lists them
-tests=$(cd "$dir" && ls 00_grants.test.sql s[0-9]*_*.test.sql)
+# 00_grants first, then the slices in the order the shell lists them, s100 and up last: a slice may count on no newer one having
+# run in its transaction (s87 F08: the digest's lock, which s100 takes too)
+tests=$(cd "$dir" && ls 00_grants.test.sql s[0-9]*_*.test.sql | grep -v '^s[0-9][0-9][0-9]'; cd "$dir" && ls s[0-9][0-9][0-9]*_*.test.sql)
 if [ -n "$part" ]; then
   case "$part" in [1-9]/[1-9]) ;; *) die "--part must look like 2/4" ;; esac
   [ "${part%/*}" -le "${part#*/}" ] || die "--part must look like 2/4"

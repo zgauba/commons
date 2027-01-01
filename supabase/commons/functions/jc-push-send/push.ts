@@ -304,9 +304,21 @@ export function declarative(p: Payload, lang: string) {
     title: p.title, body: p.body, navigate: SITE + p.url, tag: p.tag, icon: SITE + "/assets/app-icons/icon-192.png",
     lang: lang === "ar" ? "ar" : "en", dir: lang === "ar" ? "rtl" : "ltr" } };
 }
-// Every kind, to Apple's push service only: the others don't read it.
-export function wirePayload(items: Item[], d: Device): Payload {
+// NTK: the mark in a notification's link, so that an opening can be counted (docs/plans/NTK-contract.md section 8):
+// <YYYYMMDD, UTC>-<kind>-<32 hex>-<64 hex>. Nothing in it says whose it is.
+const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+export const markKey = (secret: string): Promise<CryptoKey> =>
+  crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+export async function openMark(key: CryptoKey, items: Item[], ms: number, random = crypto.getRandomValues(new Uint8Array(16))): Promise<string> {
+  const day = new Date(ms).toISOString().slice(0, 10).replaceAll("-", ""), kind = items.length === 1 ? items[0].kind : "updates";
+  const text = `${day}-${kind}-${hex(random)}`;
+  return `${text}-${hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text))))}`;
+}
+
+// Every kind; Apple's part to Apple's push service only: the others don't read it.
+export function wirePayload(items: Item[], d: Device, mark: string | null = null): Payload {
   const p = buildPayload(items, d.lang);
+  if (mark) p.url += (p.url.includes("?") ? "&" : "?") + "jcn=" + mark;
   return d.endpoint.startsWith("https://web.push.apple.com/") ? declarative(p, d.lang) : p;
 }
 
@@ -427,6 +439,8 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   const timeoutMs = deps.timeoutMs ?? TIMEOUT_MS;
   let firstError: string | null = null;
   const note = (msg: string) => { if (firstError === null) firstError = msg.slice(0, 500); };
+  let markError: string | null = null;      // kept apart, so it can't take the place of a sending error
+  const markFailed = (e: unknown) => { markError ??= "mark: " + errName(e); };
   const rows: { id: number; outcome: RowOutcome }[] = [];
   const devices: DeviceReport[] = [];
   let people: Person[] = [];
@@ -434,7 +448,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   try {
     let vapid: Vapid | null = null;
     const { data: keys, error: keyErr } = await deps.db.rpc("jc_push_vapid");
-    const k = keys as { public_key?: string | null; private_key?: string | null } | null;
+    const k = keys as { public_key?: string | null; private_key?: string | null; open_key?: string | null } | null;
     if (keyErr) note("vapid: " + keyErr.message.slice(0, 200));
     else if (!k?.public_key || !k?.private_key) note("VAPID_KEY_MISSING");
     else vapid = { subject: SUBJECT, publicKey: k.public_key, privateKey: k.private_key };
@@ -445,15 +459,21 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       else people = Array.isArray(data) ? (data as Person[]).flatMap(apart) : [];
     }
 
+    // NTK: without the key, or when signing fails, the link goes out without a mark
+    let signer: CryptoKey | null = null;
+    if (k?.open_key && people.length) try { signer = await markKey(k.open_key); } catch (e) { markFailed(e); }
+
     const auth = new Map<string, Promise<string>>();
     let next = 0;
     const worker = async () => {
       while (next < people.length) {
         const p = people[next++];
         if (now() - start > budget) { for (const it of p.items) rows.push({ id: it.id, outcome: "release" }); continue; }
+        let mark: string | null = null;       // one per person and message, the same on all their devices
+        if (signer) try { mark = await openMark(signer, p.items, now()); } catch (e) { markFailed(e); }
         const results: DeviceResult[] = [];
         for (const d of p.devices) {
-          const out = await sendOne(deps, d, wirePayload(p.items, d), vapid!, auth, timeoutMs, note);
+          const out = await sendOne(deps, d, wirePayload(p.items, d, mark), vapid!, auth, timeoutMs, note);
           results.push(out.result);
           devices.push(out);
         }
@@ -476,12 +496,13 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
 
   // The sent state lives only in this call: one retry after a short pause, so a blip doesn't re-send the batch
   // 10 minutes later (code review M2).
-  const report = { p_results: { rows, devices, error: firstError } };
+  const error = [firstError, markError].filter(Boolean).join("; ") || null;
+  const report = { p_results: { rows, devices, error } };
   let { data: summary, error: doneErr } = await deps.db.rpc("jc_push_done", report);
   if (doneErr) {
     await new Promise((r) => setTimeout(r, deps.doneRetryMs ?? 1000));
     ({ data: summary, error: doneErr } = await deps.db.rpc("jc_push_done", report));
   }
-  if (doneErr) return json(500, { error: "done: " + doneErr.message, first_error: firstError });
-  return json(firstError ? 500 : 200, { summary, error: firstError });
+  if (doneErr) return json(500, { error: "done: " + doneErr.message, first_error: error });
+  return json(error ? 500 : 200, { summary, error });
 }
