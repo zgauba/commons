@@ -6,7 +6,7 @@
 const { test, expect } = require("@playwright/test");
 const path = require("path");
 const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN } = require("./stub");
-const { signIn, eventsBackend, courtsBackend, petsBackend, communityBackend, adminBackend, ADMIN_LIVE_ID, HUB_ALL_ON, LIVE_ID, COURT_ID, petId } = require("./backends");
+const { signIn, eventsBackend, courtsBackend, petsBackend, communityBackend, CM_CONFIG, adminBackend, ADMIN_LIVE_ID, HUB_ALL_ON, LIVE_ID, COURT_ID, petId } = require("./backends");
 const { marketBackend } = require("./market-backend");
 const { protocolsRpc } = require("./protocols-backend");
 const { loadStrings, ROOT } = require("./strings-load");
@@ -299,10 +299,10 @@ const INTRO = [
   { key: "events", url: "events/", rpc: () => eventsBackend().rpc, rows: [{ t: "ev_tab_signup" }, {}, { b: "fbr_reason_event_request" }], help: "events/" },
   { key: "bookings", url: "bookings/", rpc: () => courtsBackend().rpc, rows: [{}, { b: "bk_times" }, { t: "bk_tab_mine" }], help: "bookings/" },
   { key: "marketplace", url: "marketplace/", rpc: market, rows: [{}, { b: "mk_wa" }, { b: "mk_post" }], help: "marketplace/#buy-sell" },
-  { key: "borrow", url: "marketplace/?tab=borrow", rpc: market, rows: [{}, { b: "mk_b_ask" }, { b: "mk_b_post" }], help: "marketplace/#borrow" },
-  { key: "pets", url: "pets/", rpc: () => petsBackend().rpc, rows: [{}, { t: "pt_tab_mine", b: "pt_add" }, { b: "pt_miss" }], help: "pets/" },
-  { key: "cats", url: "cats/", rpc: () => CATS_EMPTY, rows: [{}, { t: "ca_tab_stations" }, { b: "ca_rp_cta" }], help: "cats/#what" },
-  { key: "community", url: "community/", rpc: () => communityBackend().rpc, rows: [{ t: "cm_tab_map" }, { t: "cm_tab_homes" }, { t: "cm_tab_info" }], help: "community/" },
+  { key: "borrow", url: "marketplace/?tab=borrow", rpc: market, rows: [{ b: "mk_b_ask" }, { b: "mk_b_post" }, {}], help: "marketplace/#borrow" },
+  { key: "pets", url: "pets/", rpc: () => petsBackend().rpc, rows: [{ b: "pt_miss" }, {}, { t: "pt_tab_mine", b: "pt_add" }], help: "pets/" },
+  { key: "cats", url: "cats/", rpc: () => CATS_EMPTY, rows: [{ b: "ca_rp_cta" }, { t: "ca_tab_protocols" }, {}], help: "cats/#what" },
+  { key: "community", url: "community/", rpc: () => communityBackend().rpc, rows: [{ b: "cm_parcel" }, { t: "cm_tab_homes", b: "cm_tab_map" }, { t: "cm_tab_places" }], help: "community/" },
 ];
 const fmt = (lang, key, v) => t(lang, key).replace(/\{(\w+)\}/g, (m, k) => (v && v[k] != null ? v[k] : m));
 const introKeys = (page) => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("jc_intro_")));
@@ -321,6 +321,19 @@ const openIntro = async (page, lang, m, extra = {}) => {
   await expect(page.locator("#jcIntro_" + m.key)).toBeVisible();
   return b;
 };
+
+// homes switched off: the card's two rows about finding a home would name tabs and buttons that aren't there
+for (const [lang, line] of [["en", "See what's open. Places shows what's open and what's coming soon."], ["ar", "اعرف ما هو مفتوح. يعرض «الأماكن» الأماكن المفتوحة وما سيُفتح قريباً."]]) {
+  test(`${lang} intro community with homes switched off: only the row about places`, async ({ page }) => {
+    const config = Object.assign({}, CM_CONFIG, { modules: Object.assign({}, CM_CONFIG.modules, { community: { enabled: true, homes: false } }) });
+    await setLang(page, lang);
+    await stubBackend(page, { rpc: communityBackend({ config }).rpc, intro: true });
+    await signIn(page);
+    await page.goto("community/");
+    await expect(page.locator("#jcIntro_community li")).toHaveText([line]);
+    await expect(page.locator("#cmTab_homes")).toHaveCount(0);
+  });
+}
 
 for (const lang of ["en", "ar"]) {
   for (const m of INTRO) {

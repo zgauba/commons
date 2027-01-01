@@ -7,7 +7,7 @@ Personal Data Protection Law (No. 45 of 2021), Cybercrimes Law (No. 34 of 2021),
 
 # Terms of Use
 
-**Commons** (commons.ae) · Version 1.0 · Last updated: 18 December 2026
+**Commons** (commons.ae) · Version 1.1 · Last updated: 1 January 2027
 
 These Terms apply from the date it is published.
 
@@ -32,7 +32,7 @@ who volunteer and are given a role by the community's admins.
 - You must be **18 or over**.
 - You must live in the community, or be part of a household there, and have its join code. Do not post the join code
   anywhere public.
-- **One account per person.** Do not share your account or let someone else use it.
+- **One account per person in each community.** Do not share your account or let someone else use it.
 - Use your real name and claim only your own home. Keep them up to date.
 - Keep your password to yourself. Tell us if you think someone else has used your account.
 
@@ -137,7 +137,7 @@ not shown, no working around limits, no impersonating another person or home, no
 ## 12. Moderation and removal
 
 Organizers and we may hide or remove anything posted, cancel a booking or a sign-up, move a wrong pin, end an
-organizer role, remove a member from a home, or suspend or close an account, where:
+organizer role, remove a member from Commons, or suspend or close an account, where:
 
 - these Terms or the law appear to have been broken;
 - it is needed to protect a person, an animal or the community; or

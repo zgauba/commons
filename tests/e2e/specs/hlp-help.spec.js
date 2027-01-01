@@ -19,16 +19,16 @@ const IDS = {
   "getting-started": "code account claim-home pin-home sign-in forgot-password app",
   home: "commons-home my-home household account bottom-bar start-page language leave-delete",
   events: "list sign-up map homes-list my-sign-up event-night reports",
-  notifications: "kinds turn-on sections blocked for-you turn-off",
+  notifications: "kinds turn-on sections blocked for-you turn-off digest",
   privacy: "neighbours household organizers admins your-data policy",
   bookings: "places list-map book my-bookings private limits official organizers",
   pets: "directory my-pets add-pet missing report-seeing out-alone stray-cats organizers",
-  cats: "what report-stray my-reports volunteers coordinators",
-  community: "map homes parcels info organizers",
+  cats: "what report-stray my-reports protocols volunteers coordinators",
+  community: "map homes places parcels info organizers",
   marketplace: "buy-sell post-listing my-listings borrow report organizers",
   organizers: "levels community-admin event-organizers event-admins module-admins programmes get-access scenarios s-member-left s-helper s-wrong-pin s-out-of-treats s-locked s-remove-signup s-link-stops",
   "organizers/events": "new-event questions publish sign-ups announcement event-night close",
-  "organizers/community": "admins households codes announcement health section-names modules info-pages feedback admin-log",
+  "organizers/community": "admins households codes announcement health section-names modules info-pages places requests feedback admin-log",
 };
 const MODS = ["events", "bookings", "pets", "cats", "community", "marketplace", "borrow"];
 const cfg = (on) => Object.assign({}, CONFIG, { modules: Object.fromEntries(MODS.map((m) => [m, { enabled: on.includes(m) }])) });
@@ -105,24 +105,22 @@ test("NTF-a: Help lists every notification with the screen's own words, EN and A
   const src = fs.readFileSync(path.join(ROOT, "assets/push.js"), "utf8").split("var JC_PUSH_MODULES = [")[1].split("\n];")[0];
   const kinds = [...src.matchAll(/\{ k: "([a-z_]+)"(, org: true)?/g)];
   expect(kinds).toHaveLength(28);
-  // Help waits for launch (Zeeshan 2026-12-29): a kind may be missing from it only while the launch list names it. Empty this then
-  const later = ["admin_full", "cat_problem"], list0 = fs.readFileSync(path.join(ROOT, "../docs/plans/LAUNCH-legal-help.md"), "utf8");
-  for (const k of later) expect(list0, k).toContain("`" + k + "`");
   for (const l of ["en", "ar"]) {
     const list = H.text.notifications[l].sections.find((x) => x.id === "kinds").b;
     const said = list[1][1].flatMap((g) => g[1]);
     // each group under the name it has on the screen: the section's own (JC_MOD_NAME), or its title (NTF-c)
     const names = Object.fromEntries([...fs.readFileSync(path.join(ROOT, "assets/api.js"), "utf8").match(/JC_MOD_NAME *= *\{([^}]*)\}/)[1].matchAll(/(\w+): "(\w+)"/g)].map((m) => [m[1], m[2]]));
     expect(list[1][1].map((g) => g[0])).toEqual([...src.matchAll(/\{ key: "(\w+)"[^\[]*?(?:title: "(\w+)")?, (?:roles|kinds): \[/g)].map((m) => `{{${m[2] || names[m[1]]}}}:`));
-    // whom it is for, where that isn't everyone: Cats volunteers aren't organizers, and Organizer Tools' own are for community admins (NTF-c)
-    const only = (k) => (k.startsWith("cat_") ? [" (only for the Cats programme)", " (لبرنامج القطط فقط)"] : k.startsWith("admin_") ? [" (only for community admins)", " (لمشرفي المجتمع فقط)"] : [" (only for organizers)", " (للمنظّمين فقط)"])[l === "en" ? 0 : 1];
-    expect(said).toEqual(kinds.filter(([, k]) => !later.includes(k)).map(([, k, org]) => `{{wp_kind_${k}}}${org ? only(k) : ""}: ${S[l]["wp_when_" + k]}`));
+    // whom it is for, where that isn't everyone: Cats volunteers aren't organizers and don't get the flagged problem, community admins get every Cats kind (push_role_covers), and Organizer Tools' own are for community admins (NTF-c)
+    const only = (k) => (k === "cat_problem" ? [" (only for Cats coordinators and community admins)", " (لمنسّقي القطط ومشرفي المجتمع فقط)"] :
+      k.startsWith("cat_") ? [" (only for the Cats programme and community admins)", " (لبرنامج القطط ومشرفي المجتمع فقط)"] : k.startsWith("admin_") ? [" (only for community admins)", " (لمشرفي المجتمع فقط)"] : [" (only for organizers)", " (للمنظّمين فقط)"])[l === "en" ? 0 : 1];
+    expect(said).toEqual(kinds.map(([, k, org]) => `{{wp_kind_${k}}}${org ? only(k) : ""}: ${S[l]["wp_when_" + k]}`));
     expect(JSON.stringify(list), l).toContain('["say","wp_quiet"]');
     for (const [slug, id] of [["bookings", "my-bookings"], ["pets", "missing"], ["marketplace", "my-listings"], ["marketplace", "borrow"],
       ["home", "household"], ["cats", "volunteers"], ["cats", "coordinators"], ["marketplace", "organizers"], ["organizers/community", "health"]])
       expect(JSON.stringify(H.text[slug][l].sections.find((x) => x.id === id).b), `${slug} ${l}`).toContain("[[notifications#kinds]]");
     // NTF-c row 14: each of the eight is named, as its switch is, on the page of what it is about
-    for (const [slug, id, own] of [["home", "household", ["home_member"]], ["cats", "volunteers", ["cat_report", "cat_vet_due", "cat_incident"]], ["cats", "coordinators", ["cat_vet_due"]],
+    for (const [slug, id, own] of [["home", "household", ["home_member"]], ["cats", "volunteers", ["cat_report", "cat_vet_due", "cat_incident"]], ["cats", "coordinators", ["cat_vet_due", "cat_problem"]], ["organizers/community", "households", ["admin_full"]],
       ["marketplace", "organizers", ["admin_reports"]], ["organizers/community", "health", ["admin_pin", "admin_left", "admin_moderation"]]])
       for (const k of own) expect(JSON.stringify(H.text[slug][l].sections.find((x) => x.id === id).b), `${slug} ${l} ${k}`).toContain(`{{wp_kind_${k}}}`);
     // NTF-b row 10: the two sections name theirs as the switches are
@@ -131,6 +129,21 @@ test("NTF-a: Help lists every notification with the screen's own words, EN and A
       expect(own.length).toBeGreaterThan(1);
       for (const k of own) expect(JSON.stringify(H.text.marketplace[l].sections.find((x) => x.id === id).b), `${id} ${l}`).toContain(`{{wp_kind_${k}}}`);
     }
+  }
+});
+
+// DIG: Help → Notifications → Email Digest gives the steps by the screen's own buttons, and names the button in the email as the email does
+test("DIG: Help says how to turn the digest on, what is in it and how to stop it, EN and AR", { tag: "@nobrowser" }, () => {
+  const words = fs.readFileSync(path.join(ROOT, "email/words.js"), "utf8");
+  for (const [l, stop] of [["en", "Stop These Emails"], ["ar", "أوقف هذه الرسائل"]]) {
+    const text = JSON.stringify(H.text.notifications[l].sections.find((x) => x.id === "digest").b);
+    for (const k of ["mh_tab_app", "dig_title", "dig_how_daily", "dig_how_weekly", "dig_code_btn", "dig_code_ok", "dig_code_new", "dig_off"]) expect(text, `${l} ${k}`).toContain(`{{${k}}}`);
+    for (const k of ["daily", "weekly", "hours", "none", "urgent"]) expect(text, `${l} ${k}`).toContain(`["say","dig_when_${k}"]`);
+    expect(words, "the email page's own word").toContain(`"${stop}"`);
+    expect(text).toContain(stop);
+    expect(text, "the mail app's own button waits for its proof (LAUNCH-legal-help.md)").not.toMatch(/Unsubscribe|إلغاء الاشتراك/);
+    const rows = H.text.home[l].sections.find((x) => x.id === "app").b.flat(3).filter((x) => /^\{\{\w+\}\}:/.test(x)).map((x) => x.match(/\w+/)[0]);
+    expect(rows.slice(0, 2), "its own row, right under Notifications").toEqual(["wp_title", "dig_title"]);
   }
 });
 
@@ -436,6 +449,13 @@ for (const lang of ["en", "ar"]) {
     await expect(page).toHaveURL(/help\/organizers\/$/);
   });
 }
+
+// ---------- LGH: who sees the organizer's note and a resident's name ----------
+test("LGH: Help never says only the household sees an organizer's note, or that neighbours see your name, EN and AR @nobrowser", () => {
+  const all = JSON.stringify(H.text);
+  for (const untrue of ["only that household sees", "to your household and nobody else", "organizers and neighbours know who you are", "لا يراها إلا أهل ذلك المنزل", "المنظّمون والجيران من أنت"]) expect(all, untrue).not.toContain(untrue);
+  for (const now of ["Only they and the event's organizers see it.", "لا يراها إلا هم ومنظّمو الفعالية."]) expect(all, now).toContain(now);
+});
 
 // ---------- HLB UI review (Zeeshan 2026-12-19, every module on) ----------
 test("HLB review: notes at body size in ink; On this page on 5+ section pages; no See-also link in brackets; headings use the app's labels; one bottom button", async ({ page }) => {

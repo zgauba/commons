@@ -371,11 +371,11 @@ test("row 7: Help: My Home names three tabs (Household, App, Account), Account o
   await page.goto("help/getting-started/");
   expect(await section(page, "pin-home")).toContain("My Home → Household → Move Pin");
   await page.goto("help/home/");
-  expect(myHome).toContain("App: the app: Organizer Tools, notifications, your bottom bar and start page, Ideas & Feedback.");
+  expect(myHome).toContain("App: the app: Organizer Tools, notifications, Email Digest, your bottom bar and start page, Ideas & Feedback.");
   const account = await section(page, "account");
   for (const gone of ["otification", "bottom bar", "Ideas & Feedback"]) expect(account, gone).not.toContain(gone);
   const app = await section(page, "app");
-  for (const t of ["Organizer Tools", "Have a community admin code?", "Bottom Bar & Start Page", "Save Commons as an app", "Notifications", "Ideas & Feedback"]) {
+  for (const t of ["Organizer Tools", "Have a community admin code?", "Bottom Bar & Start Page", "Save Commons as an app", "Notifications", "Email Digest", "Ideas & Feedback"]) {
     expect(app, t).toContain(t);
   }
   if (process.env.SHOT_DIR) { await page.locator("#app").scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOT_DIR}/help-app-en.png` }); }

@@ -717,7 +717,7 @@ var VIEWS = {
     document.body.classList.remove("mapfull");
     forced = tab === "map" ? openOnMap : null;
     var body = tab === "map" ? mapHtml() : tab === "homes" ? homesHtml() : tab === "places" ? placesHtml() : infoHtml();
-    el("view").innerHTML = jcModHead("community", jcModTitle("community")) + jcMsgBox() + jcIntroHtml("community") +
+    el("view").innerHTML = jcModHead("community", jcModTitle("community")) + jcMsgBox() + jcIntroHtml("community", !homesOn()) +
       jcTabsHtml("cmTab_", tabs(), tab, function(k){ return jcT("cm_tab_" + k); }, jcModTitle("community"), "cmPanel") +
       '<div ' + jcTabPanel("cmTab_", tab, "cmPanel") + '><div class="jcstack">' + body + '</div></div>';
     jcTabsWire("cmTab_", tabs(), function(k){ tab = k; draw(); });

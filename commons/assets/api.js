@@ -1055,11 +1055,11 @@ function jcMatches(q, fields){
 
 
 /* The version of the documents the boxes stand for: the last change members are asked to agree to (B5: Privacy Policy
-   1.1 of 23 Dec + Terms 1.0 of 18 Dec). A wording correction moves a page's "Last updated" date but not this (TAP,
+   1.1 of 23 Dec + Terms 1.0 of 18 Dec; LGH: Privacy Policy 1.2 + Terms 1.1 of 1 Jan 2027). A wording correction moves a page's "Last updated" date but not this (TAP,
    25 Dec 2026; docs/plans/RCN-contract.md). A bump: the jc_legal_versions row (migration) is
    applied first, with a later `published` date; this constant must be live on commons.ae before that `published`
    date (docs/plans/B5-consent-contract.md). */
-var JC_CNS_VERSION = "2026-12-23";
+var JC_CNS_VERSION = "2027-01-01";
 /* kind "join" | "home_location": recorded right before the step's own call; the step stops if this rejects */
 function jcConsentRecord(kind){ return rpc("jc_consent_record", { p_kind: kind, p_version: JC_CNS_VERSION }); }
 /* the required box (shared label.check); root = path back to the site root, for the join box's two links */

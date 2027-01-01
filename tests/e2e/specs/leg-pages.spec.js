@@ -18,12 +18,10 @@ async function open(page, doc, lang) {
 const h2s = (page) => page.locator("article.legal h2").allInnerTexts();
 
 // ---------- row 1: English, every draft heading in order, no network ----------
-// B5: Privacy Policy 1.1 of 23 December, dated 25 December since TAP's wording correction (nobody is asked to agree again);
-// 26 December since PN's parcel alerts; 28 December since LGT-e's wording correction (light or dark kept on the device);
-// the Terms' text did not change, so they stay 1.0 of 18 December
+// LGH: Privacy Policy 1.2 and Terms 1.1, one date on both pages, in both languages
 const STAMP = {
-  privacy: ["Version 1.1 · Last updated: 28 December 2026", "الإصدار 1.1 · آخر تحديث: 28 ديسمبر 2026"],
-  terms: ["Version 1.0 · Last updated: 18 December 2026", "الإصدار 1.0 · آخر تحديث: 18 ديسمبر 2026"],
+  privacy: ["Version 1.2 · Last updated: 1 January 2027", "الإصدار 1.2 · آخر تحديث: 1 يناير 2027"],
+  terms: ["Version 1.1 · Last updated: 1 January 2027", "الإصدار 1.1 · آخر تحديث: 1 يناير 2027"],
 };
 for (const [doc, file, n] of [["privacy", "privacy-policy-draft.md", 15], ["terms", "terms-of-use-draft.md", 20]]) {
   test(`${doc}: English page has every section heading of the draft, in order, and makes no Supabase call`, async ({ page }) => {
@@ -55,13 +53,36 @@ for (const [doc, file, n] of [["privacy", "privacy-policy-draft.md", 15], ["term
 test("privacy: names every processor and country, the MET paragraphs and the For You Seen marks, EN and AR", async ({ page }) => {
   await open(page, "privacy");
   const t = page.locator("article.legal");
-  for (const s of ["Supabase", "India", "Cloudflare", "Resend", "United States", "OpenStreetMap", "Esri", "Apple, Google, Mozilla, Microsoft", "Healthchecks.io", "SIA Monkey See Monkey Do", "Latvia",
+  for (const s of ["Supabase", "India", "Cloudflare", "Mailtrap", "Railsware Products Studio LLC", "Resend", "United States", "OpenStreetMap", "Esri", "Apple, Google, Mozilla, Microsoft", "Healthchecks.io", "SIA Monkey See Monkey Do", "Latvia",
     "Activity record.", "Visit counts.", "How you found Commons.", "For You Seen marks", "Mac mini in the UAE"]) await expect(t).toContainText(s);
   await expect(t).not.toContainText("[[");
   await expect(t).not.toContainText("CONFIRM");
   await expect(t).not.toContainText("tick");
   await page.locator("#langBtn").click();
-  for (const s of ["Supabase", "الهند", "Cloudflare", "Resend", "الولايات المتحدة", "OpenStreetMap", "Esri", "Healthchecks.io", "لاتفيا", "سجل النشاط.", "أعداد الزيارات.", "كيف وجدت كومنز.", "تمت المشاهدة", "Mac mini"]) await expect(t).toContainText(s);
+  for (const s of ["Supabase", "الهند", "Cloudflare", "Mailtrap", "Railsware Products Studio LLC", "Resend", "الولايات المتحدة", "OpenStreetMap", "Esri", "Healthchecks.io", "لاتفيا", "سجل النشاط.", "أعداد الزيارات.", "كيف وجدت كومنز.", "تمت المشاهدة", "Mac mini"]) await expect(t).toContainText(s);
+});
+
+// LGH-contract rows 2 and 3: what version 1.2 and Terms 1.1 newly say, one phrase each
+const NEW_IN = {
+  privacy: {
+    en: { P1b: "Sends account emails, such as a password reset", P2b: "Email digest (optional)", P2c: "Email digest: your settings", P3b: "32 days. This applies even if you turn the digest off", P4c: "How many homes said the same about a place, and when", MK: "Marketplace admins see the reason and note of a report on a listing, never who sent it", P1: "Account emails at Mailtrap", P2: "Email digest: at Resend", P3: "for the person who runs Commons, with no people in them", P4: "A community admin acts on them, or after 180 days at the latest", P4b: "Never which home",
+      P5a: "The total doesn't record who tapped", P5b: "Our database provider's own logs", P5c: "Queued notifications: 7 days. Daily totals of notifications sent and opened: 90 days. The random code of a tapped notification: 8 days", P6: "get a person's agreement before they add that person's number",
+      P7a: "If a community admin removes you.", P7b: "your name on anything you logged for the Cats programme stay until the sign-in has not been used for 30 days",
+      P6b: "a contact number on a page stays until a coordinator changes or removes it", P8: "Only coordinators and community admins see a cat's microchip number", P8b: "A chip can be registered to an owner elsewhere; Commons keeps no owner", H22a: "the problems you marked as solved", H22b: "a note that only the cat team reads" },
+    ar: { P1b: "ترسل بريد الحساب، مثل إعادة تعيين كلمة المرور", P2b: "الملخص بالبريد (اختياري)", P2c: "الملخص بالبريد: إعداداتك", P3b: "ويبقى هذا سارياً حتى إذا أوقفت الملخص", P4b: "ولا يرون أبداً أي منزل", P5a: "ولا يسجّل الإجمالي من ضغط", MK: "سبب البلاغ عن إعلان وملاحظته، ولا يرون أبداً من أرسله", P1: "رسائل الحساب لدى Mailtrap", P2: "الملخص بالبريد: لدى Resend", P3: "لمن يدير كومنز، لا أشخاص فيها", P4: "أو بعد 180 يوماً على الأكثر",
+      P5b: "سجلات مزوّد قاعدة البيانات نفسه", P5c: "الإشعارات المنتظرة: 7 أيام. الإجماليات اليومية للإشعارات المرسلة والمفتوحة: 90 يوماً. الرمز العشوائي لإشعار ضُغط عليه: 8 أيام", P6: "ورقم التواصل في صفحة من صفحات الإرشادات",
+      P7a: "إذا أزالك مدير المجتمع.", P7b: "واسمك على ما سجّلته لبرنامج القطط فتبقى حتى يمر 30 يوماً",
+      P6b: "رقم التواصل في صفحة حتى يغيّره منسّق أو يزيله", P8b: "ولا يحتفظ كومنز بأي مالك", P8: "ولا يرى رقم شريحة القطة إلا المنسّقون ومشرفو المجتمع", H22a: "والمشكلات التي حددتها كمحلولة", H22b: "وملاحظة لا يقرؤها إلا فريق القطط" },
+  },
+  terms: { en: { T1: "remove a member from Commons", T2: "One account per person in each community." }, ar: { T1: "وإزالة عضو من كومنز", T2: "حساب واحد لكل شخص في كل مجتمع." } },
+};
+for (const doc of ["privacy", "terms"]) for (const lang of ["en", "ar"]) test(`LGH: ${doc} says what this version adds (${lang})`, async ({ page }) => {
+  await open(page, doc, lang);
+  const t = (await page.locator("article.legal").textContent()).replace(/\s+/g, " ");   // not innerText: group headings show in capitals
+  const missing = (text) => Object.entries(NEW_IN[doc][lang]).filter(([, s]) => !text.includes(s)).map(([k]) => k);
+  expect(missing(t)).toEqual([]);
+  // the draft is English only, and its bold marks aren't on the page
+  if (lang === "en") expect(missing(fs.readFileSync(path.join(DRAFTS, doc === "privacy" ? "privacy-policy-draft.md" : "terms-of-use-draft.md"), "utf8").replace(/\*\*/g, "")), "in the draft").toEqual([]);
 });
 
 // ---------- row 4: links ----------

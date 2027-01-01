@@ -20,7 +20,7 @@
 | P7 | What happens when a community admin removes someone: their membership goes at once, with their name, settings, activity days, roles, home, digest choice and any request to join a home; their Marketplace and Borrow items close. Their sign-in (email and password) stays until it hasn't been used for 30 days, with the record of what they agreed to and their phone's registration; nothing is sent to it. They can delete it themselves from the join screen. Feedback, pet sightings and reports they sent stay for their usual time | `RMV-contract.md`, the table under "What changes" | RMV |
 | P8 | Microchip numbers of community cats, where the programme types one: kept with the cat, seen by coordinators and community admins only. A chip can be registered to an owner elsewhere; Commons keeps no owner | CC-9 |
 
-**Check first:** is the Mailtrap account's region Global or EU? Read Mailtrap's own privacy policy and terms (the addresses tried on 2026-12-29 answered "not found").
+**Mailtrap's region: Global** (settled 2027-01-01: our server is `live.smtp.mailtrap.io`; an EU account uses `live.smtp.eu.mailtrap.io`, docs.mailtrap.io/account-and-organization/data-regions). So P1 names Railsware Products Studio LLC, United States. **Still to do:** read Mailtrap's own privacy policy and terms (the addresses tried on 2026-12-29 answered "not found").
 
 **Version:** section 12 of the policy says people are told in the app before a new company handles their data. So this becomes version **1.2** with a new "Last updated" date, and members agree again once through the existing screen (`JC_CNS_VERSION` plus one `jc_legal_versions` row, rehearsed as in `B5-consent-contract.md`). Mailtrap started before that notice; only testers are affected, which is why P1 must be done before residents are invited.
 
@@ -29,7 +29,7 @@
 | # | Change | From |
 |---|---|---|
 | T1 | Nothing known yet. Read them once against the finished app; if the text changes, move the date | R8 |
-| T2 | "One account per person" (`content-terms.js`) isn't true of the person who runs Commons, who holds one per community, each with its own email address. Residents still have one. Reword, or decide it stays as it is | MCO |
+| T2 | "One account per person" (`content-terms.js`) isn't true of the person who runs Commons, who holds one per community. **Agreed (Zeeshan, 2027-01-01):** "**One account per person in each community.**" The version and date move with it | MCO |
 
 ## Help (English and Arabic)
 
@@ -84,8 +84,73 @@ Compared with the app on 2026-12-31, by reading the code. Every button and tab n
 | N6 | Community Cats | The Protocols tab isn't mentioned: what to do for an injured cat, for example | CC-8c |
 | N7 | The Community | Line 1 says the Map tab "shows every home that has joined". Homes without a pin are only under Homes, so it isn't quite true. Not mentioned: telling a home that you have their parcel (its button is on the map and under Homes). To add once built: Places (CMP-b), and what lines 1 and 2 say where homes are switched off | Comparison, 2026-12-31; PN; CMP |
 
+### The new cards (Zeeshan, 2027-01-01)
+
+"Cards should focus on the main and best and most useful features of each module"; the three per card below: "Yes these are the right three for each module". They replace N1, N6 and N7. «…» / "…" is the real button or tab, filled in by the app (`JC_INTRO`, so its keys change too).
+
+| Card | English | Arabic |
+|---|---|---|
+| Events 1 | **Sign your home up.** Open an event and tap "Sign Up". | **سجّل منزلك.** افتح فعالية واضغط «{t}». |
+| Events 2 | **See who's taking part.** When an event is held at homes, its map shows which signed up. Some also show which are done for the night. | **اعرف من يشارك.** عندما تُقام الفعالية في المنازل، تعرض خريطتها المنازل المسجلة. وتعرض بعض الفعاليات أيضاً المنازل التي انتهت تلك الليلة. |
+| Events 3 | **Want something new?** Tap "Request an Event". You can offer to run it too. | **تريد شيئاً جديداً؟** اضغط «{b}». ويمكنك أن تعرض تنظيمها أيضاً. |
+| Bookings 1 | **Find a court or pitch.** See where each one is and when it's free. | **اعثر على ملعب أو ساحة.** اعرف موقع كل منها ومتى يكون متاحاً. |
+| Bookings 2 | **Book in a few taps.** Tap "Times", pick a day, then a free time. | **احجز بضغطات قليلة.** اضغط «{b}»، ثم اختر يوماً ووقتاً متاحاً. |
+| Bookings 3 | **Keep track.** Your bookings are under "My Bookings". | **تابع حجوزاتك.** تجدها في تبويب «{t}». |
+| Marketplace 1 | **Buy from neighbours.** See what's for sale or free. | **اشترِ من جيرانك.** شاهد ما يُعرض للبيع أو مجاناً. |
+| Marketplace 2 | **Ask the seller.** Tap "Message on WhatsApp" to agree the price and pickup. | **اسأل البائع.** اضغط «{b}» للاتفاق على السعر والاستلام. |
+| Marketplace 3 | **Sell or give away.** Tap "Post a Listing" to add yours. | **بِع أو أهدِ.** اضغط «{b}» لتضيف إعلانك. |
+| Borrow 1 | **Borrow instead of buying.** Agree it with the lender, then tap "I'm Borrowing This". | **استعر بدلاً من أن تشتري.** اتفق مع صاحب الغرض، ثم اضغط «{b}». |
+| Borrow 2 | **Lend what you rarely use.** Tap "Lend Something". | **أعِر ما لا تستخدمه كثيراً.** اضغط «{b}». |
+| Borrow 3 | **Know who has what.** Both homes see the loan, and its return date if you set one. | **اعرف ما أُعير ولمن.** يرى المنزلان الإعارة، وموعد الإعادة إن حددتماه. |
+| Pets 1 | **Lost a pet?** Open your pet and tap "Report as Missing" to alert neighbours. | **فقدت حيواناً؟** افتح حيوانك واضغط «{b}» لتنبيه الجيران. |
+| Pets 2 | **Seen a missing pet?** Open it here and tell its family where you saw it. | **رأيت حيواناً مفقوداً؟** افتحه هنا وأخبر أهله أين رأيته. |
+| Pets 3 | **Add yours.** Neighbours will know whose it is. Open "My Pets" and tap "Add a Pet". | **أضف حيوانك.** ليعرف الجيران لمن هو. افتح «{t}» واضغط «{b}». |
+| Cats 1 | **Seen a stray?** Tap "Report a Stray Cat" to tell the coordinators. | **رأيت قطة ضالّة؟** اضغط «{b}» لتخبر المنسّقين. |
+| Cats 2 | **Found an injured cat?** "Protocols" says what to do. | **وجدت قطة مصابة؟** يوضح تبويب «{t}» ما عليك فعله. |
+| Cats 3 | **Meet the cats.** See each cat's photos and story. | **تعرّف على القطط.** شاهد صور كل قطة وقصتها. |
+| Community 1 | **Got a neighbour's parcel?** Find their home and tap "I Have Their Parcel". | **وصلك طرد لأحد الجيران؟** اعثر على منزله واضغط «{b}». |
+| Community 2 | **Find a home.** Search "Homes" by number, or look on the "Map". | **اعثر على منزل.** ابحث في «{t}» برقمه، أو انظر في «{b}». |
+| Community 3 | **See what's open.** "Places" shows what's open and what's coming soon. | **اعرف ما هو مفتوح.** يعرض «{t}» الأماكن المفتوحة وما سيُفتح قريباً. |
+
+- Cats 2 needs the programme's injured-cat page in Jubail before residents come (R8, "Protocols in Jubail").
+- Homes switched off in a community: Community 1 and 2 aren't drawn there.
+
 Checked for RMV and WFA (2026-12-31): no card names Households, the join screen or My Home, so no line here.
 
 Checked for CC-9 (2026-12-31): the chip and Security's reference are for the cat team only, so no line here.
 
 Checked for MCO (2026-12-31): the switch is only for a super admin and no card names Account, so no line here.
+
+## Status: drafted 2027-01-01 (branch `feat/r8-launch-texts`), not published
+
+| Part | State |
+|---|---|
+| Privacy Policy P1–P8 (and H22's two facts) | Written, English, Arabic and the draft: version 1.2 |
+| Terms T1, T2 | Written: version 1.1. One more line changed while reading them against the app: section 12 said "remove a member from a home", and Remove now takes someone out of Commons. Zeeshan: yes (2027-01-01) |
+| Help H1–H22 | Written where a page needed it. No change needed: H4, H8 to H13 (no step was untrue), H18, H20 |
+| The 21 card lines | In `frm.js` and `JC_INTRO`; Community 1 and 2 left out where homes are switched off |
+| Tests | Updated and run; results in `docs/qa/lgh-review-2027-01-01.md` |
+| Every Help page read against the app | Done 2027-01-01: 24 corrections, listed in the same review |
+
+**Before it is published**
+
+1. ~~The date~~: 1 January 2027, in both pages and both drafts.
+2. **The mail app's own Unsubscribe.** Not written in Help: it waits for the live proof (DIG-d). When it is proved, add one line to Notifications → Email Digest, EN and AR, and lift the check in `hlp-help.spec.js` ("DIG: Help says how…").
+3. **The injured-cat page in Jubail's Protocols**, before residents see the Cats card.
+4. ~~Every Help page looked at~~ in light and dark, EN and AR: done 2027-01-01.
+
+**What the consent step needs** (done in LGH: `20270109100000_lgh_consent_1_2.sql`)
+
+- A new `JC_CNS_VERSION` in `commons/assets/api.js` (today `2026-12-23`): the new "Last updated" date.
+- One migration that adds rows to `jc_legal_versions` for **both** kinds, `join` and `home_location`, with that version and a `published` date a few days later (a UTC date: it changes at 04:00 in Abu Dhabi). Rehearsed on the copy, with a test slice like `s72_b5_consent_bump`.
+- Order: the migration first, then the app, and the app live before the `published` date.
+- Rollback: `tests/sql/rollback/20270109100000_lgh_consent_1_2.down.sql` (never a far-future date: everyone would see a note about it).
+- The version strings in `cns-consent.spec.js`.
+- **Notice:** the Terms (section 17) promise 14 days' notice in the app for a change that matters, and the Policy (section 12) notice before a new company handles data. Mailtrap already sends the account emails. Done before residents are invited, only testers are affected.
+
+**Left out, and why**
+
+- Help: the mail app's Unsubscribe (above); App Health's digest rows (for the person who runs Commons only); what the vet form asks for next (the form says it itself).
+- Policy: a daily total of 1 could point to someone who knows who was notified (too fine for the page; the policy doesn't say "anonymous"); Mailtrap may scan an email it flags for abuse (its own terms).
+
+**Mailtrap, read 2027-01-01** (its terms, privacy policy and DPA, in effect since 26 November 2026): emails and logs are deleted within 30 days at most (3 on our plan), server logs within 30 days, backups up to 90 days after that.

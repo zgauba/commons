@@ -231,7 +231,7 @@ for (const lang of ["en", "ar"]) {
       await page.goto("account/?community=jubail&view=join"); await expect(page.locator("#elsewhereMsg")).toBeVisible();
     });
     await at("the terms changed", "getting-started/#terms-change", async () => {
-      as.me = Object.assign({}, MEMBER, { consent: { needed: true, version: "2026-12-23", upcoming: null } });
+      as.me = Object.assign({}, MEMBER, { consent: { needed: true, version: "2027-01-01", upcoming: null } });
       await page.goto("account/?view=consent"); await expect(page.locator("#rcnNew")).toBeVisible();
     });
   });

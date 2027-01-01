@@ -11,7 +11,7 @@ const HOME_TEXT_AR = "أفهم أن الجيران سيرون رقم منزلي 
 const JOIN_ERR = "Please tick the box to continue.";
 const HOME_ERR = "Please tick the box to continue.";
 
-const VERSION = "2026-12-23";   // B5: Privacy Policy 1.1 (JC_CNS_VERSION)
+const VERSION = "2027-01-01";   // LGH: Privacy Policy 1.2, Terms 1.1 (JC_CNS_VERSION)
 
 const ar = (page) => page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
 const names = (calls, keep) => calls.map((c) => c.name).filter((n) => keep.includes(n));
@@ -216,9 +216,10 @@ test("row 3: Arabic, right-to-left: the claim box and its error", async ({ page 
   expect(calls.some((c) => c.name === "jc_home_claim_v2")).toBe(false);
 });
 
-// ---------- B5 (docs/plans/B5-consent-contract.md row 5): a record at 2026-12-18 is no longer enough ----------
-// The stub holds the account's records and answers like the server once 2026-12-23 is in force: the gated step
-// refuses CONSENT_REQUIRED unless the account holds 2026-12-23 for that kind.
+// ---------- B5 (docs/plans/B5-consent-contract.md row 5): a record at the version before is no longer enough ----------
+// The stub holds the account's records and answers like the server once VERSION is in force: the gated step
+// refuses CONSENT_REQUIRED unless the account holds VERSION for that kind.
+const BEFORE = "2026-12-23";
 function bumpedServer(held, extra) {
   const st = { held: Object.assign({}, held), member: false, me: JSON.parse(JSON.stringify(MEMBER_NO_HOME)) };
   const gate = (kind, then) => (st.held[kind] === VERSION ? then() : raise("CONSENT_REQUIRED"));
@@ -231,9 +232,9 @@ function bumpedServer(held, extra) {
   }, extra ? extra(st) : {});
 }
 for (const lang of ["en", "ar"]) {
-  test(`B5 (${lang}): a signed-in not-member recorded at 2026-12-18 is asked again; ticking records ${VERSION} and joins`, async ({ page }) => {
+  test(`B5 (${lang}): a signed-in not-member recorded at ${BEFORE} is asked again; ticking records ${VERSION} and joins`, async ({ page }) => {
     if (lang === "ar") await ar(page);
-    const { calls } = await stubBackend(page, { rpc: bumpedServer({ join: "2026-12-18" }, (st) => ({
+    const { calls } = await stubBackend(page, { rpc: bumpedServer({ join: BEFORE }, (st) => ({
       jc_me_get: (a, ctx) => (!ctx.signedIn ? raise("NOT_SIGNED_IN") : st.member ? ok(MEMBER_NO_HOME) : raise("NOT_MEMBER")),
       jc_display_name_set: () => ok(MEMBER_NO_HOME) })) });
     await page.goto("account/");
@@ -246,14 +247,14 @@ for (const lang of ["en", "ar"]) {
     await page.locator("#code").fill("ABCD-EFGH-JK");
     await page.locator("#cnsJoin").check();
     await page.locator("#go").click();
-    await expect(page).toHaveURL(/\/commons\/home\/$/);               // the gated join passed: 2026-12-23 is held
+    await expect(page).toHaveURL(/\/commons\/home\/$/);               // the gated join passed: VERSION is held
     expect(names(calls, ["jc_consent_record", "jc_join_v2"])).toEqual(["jc_consent_record", "jc_join_v2"]);
     expect(calls.find((c) => c.name === "jc_consent_record").args).toEqual({ p_kind: "join", p_version: VERSION });
   });
 
-  test(`B5 (${lang}): a member with only a 2026-12-18 map acknowledgement is asked again at the claim; ticking records ${VERSION}`, async ({ page }) => {
+  test(`B5 (${lang}): a member with only a ${BEFORE} map acknowledgement is asked again at the claim; ticking records ${VERSION}`, async ({ page }) => {
     if (lang === "ar") await ar(page);
-    const { calls } = await stubBackend(page, { rpc: bumpedServer({ join: VERSION, home_location: "2026-12-18" }, (st) => ({
+    const { calls } = await stubBackend(page, { rpc: bumpedServer({ join: VERSION, home_location: BEFORE }, (st) => ({
       jc_me_get: (a, ctx) => (ctx.signedIn ? ok(st.me) : raise("NOT_SIGNED_IN")) })) });
     await signIn(page);
     await fillClaim(page);

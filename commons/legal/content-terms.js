@@ -1,10 +1,10 @@
-/* LEG: the Terms of Use text, EN + AR. Source: docs/legal/terms-of-use-draft.md (draft 2, 2026-12-17); keep in step
+/* LEG: the Terms of Use text, EN + AR. Source: docs/legal/terms-of-use-draft.md (draft 2, 2026-12-17; version 1.1, launch texts, drafted 2027-01-01); keep in step
    (leg-pages.spec.js compares the section headings). Block format: see content-privacy.js. */
 window.JC_LEGAL = window.JC_LEGAL || {};
 JC_LEGAL.terms = {
 en: [
 ["h1", "Terms of Use"],
-["p", "**Commons** (commons.ae) · Version 1.0 · Last updated: 18 December 2026"],
+["p", "**Commons** (commons.ae) · Version 1.1 · Last updated: 1 January 2027"],
 ["p", "These Terms apply from the date they are published."],
 ["p", "These are the rules for using Commons. You accept them when you tick the box on the join screen. If you do not agree with them, do not join."],
 ["p", "How your personal data is handled is set out separately, in the {{privacy}}."],
@@ -18,7 +18,7 @@ en: [
 ["ul", [
 "You must be **18 or over**.",
 "You must live in the community, or be part of a household there, and have its join code. Do not post the join code anywhere public.",
-"**One account per person.** Do not share your account or let someone else use it.",
+"**One account per person in each community.** Do not share your account or let someone else use it.",
 "Use your real name and claim only your own home. Keep them up to date.",
 "Keep your password to yourself. Tell us if you think someone else has used your account."
 ]],
@@ -91,7 +91,7 @@ en: [
 ["p", "Do not try to break, overload or get around Commons: no scraping or automated use, no attempts to reach data you are not shown, no working around limits, no impersonating another person or home, no interfering with other members' use."],
 
 ["h2", "12. Moderation and removal"],
-["p", "Organizers and we may hide or remove anything posted, cancel a booking or a sign-up, move a wrong pin, end an organizer role, remove a member from a home, or suspend or close an account, where:"],
+["p", "Organizers and we may hide or remove anything posted, cancel a booking or a sign-up, move a wrong pin, end an organizer role, remove a member from Commons, or suspend or close an account, where:"],
 ["ul", [
 "these Terms or the law appear to have been broken;",
 "it is needed to protect a person, an animal or the community; or",
@@ -140,7 +140,7 @@ en: [
 
 ar: [
 ["h1", "شروط الاستخدام"],
-["p", "**كومنز** (commons.ae) · الإصدار 1.0 · آخر تحديث: 18 ديسمبر 2026"],
+["p", "**كومنز** (commons.ae) · الإصدار 1.1 · آخر تحديث: 1 يناير 2027"],
 ["p", "تسري هذه الشروط اعتباراً من تاريخ نشرها."],
 ["p", "هذه قواعد استخدام كومنز. تقبلها عندما تضع علامة في المربع على شاشة الانضمام. وإذا لم توافق عليها فلا تنضم."],
 ["p", "أما كيفية التعامل مع بياناتك الشخصية فمبيّنة بصورة منفصلة في {{privacy}}."],
@@ -154,7 +154,7 @@ ar: [
 ["ul", [
 "يجب أن يكون عمرك **18 عاماً أو أكثر**.",
 "يجب أن تسكن في المجتمع، أو تكون من أسرة تسكن فيه، وأن يكون لديك رمز الانضمام الخاص به. لا تنشر رمز الانضمام في أي مكان عام.",
-"**حساب واحد لكل شخص.** لا تشارك حسابك ولا تدع غيرك يستخدمه.",
+"**حساب واحد لكل شخص في كل مجتمع.** لا تشارك حسابك ولا تدع غيرك يستخدمه.",
 "استخدم اسمك الحقيقي ولا تطالب إلا بمنزلك أنت. وأبقِهما محدّثين.",
 "احتفظ بكلمة مرورك لنفسك. وأخبرنا إن ظننت أن أحداً غيرك استخدم حسابك."
 ]],
@@ -227,7 +227,7 @@ ar: [
 ["p", "لا تحاول تعطيل كومنز أو إثقاله أو الالتفاف عليه: لا كشط للبيانات ولا استخدام آلي، ولا محاولات للوصول إلى بيانات لا تُعرض لك، ولا التفاف على الحدود، ولا انتحال شخص أو منزل آخر، ولا تعطيل لاستخدام الأعضاء الآخرين."],
 
 ["h2", "12. الإشراف والإزالة"],
-["p", "يجوز للمنظّمين ولنا إخفاء أو إزالة أي شيء منشور، وإلغاء حجز أو تسجيل، ونقل دبوس خاطئ، وإنهاء دور منظّم، وإزالة عضو من منزل، أو تعليق حساب أو إغلاقه، عندما:"],
+["p", "يجوز للمنظّمين ولنا إخفاء أو إزالة أي شيء منشور، وإلغاء حجز أو تسجيل، ونقل دبوس خاطئ، وإنهاء دور منظّم، وإزالة عضو من كومنز، أو تعليق حساب أو إغلاقه، عندما:"],
 ["ul", [
 "يبدو أن هذه الشروط أو القانون قد خُولفت؛",
 "يلزم ذلك لحماية شخص أو حيوان أو المجتمع؛ أو",

@@ -134,30 +134,31 @@ function jcExplainHtml(rows, opts){
    The one-time intro under a module's heading: heading, three rows, a Help link, Got It. Seen = Got It tapped, kept
    on this phone as jc_intro_<key> (in memory too when storage is refused). Nothing goes to the server. Draws nothing
    (and marks nothing) when signed out / no community, while a re-consent prompt is open (<html data-jc-prompt>, RCN),
-   or when its strings are missing. rows: the {b} / {t} of each row's line, string keys. */
+   or when its strings are missing. rows: the {b} / {t} of each row's line, string keys;
+   homes: true = a row about finding homes, left out where the community doesn't show them (jcIntroHtml's noHomes). */
 var JC_INTRO = {
   events:      { help: "events",      rows: [{ t: "ev_tab_signup" }, {}, { b: "fbr_reason_event_request" }] },
   bookings:    { help: "courts",      rows: [{}, { b: "bk_times" }, { t: "bk_tab_mine" }] },
   marketplace: { help: "marketplace", rows: [{}, { b: "mk_wa" }, { b: "mk_post" }] },
-  borrow:      { help: "borrow",      rows: [{}, { b: "mk_b_ask" }, { b: "mk_b_post" }] },
-  pets:        { help: "pets",        rows: [{}, { t: "pt_tab_mine", b: "pt_add" }, { b: "pt_miss" }] },
-  cats:        { help: "catpub",      rows: [{}, { t: "ca_tab_stations" }, { b: "ca_rp_cta" }] },
-  community:   { help: "community",   rows: [{ t: "cm_tab_map" }, { t: "cm_tab_homes" }, { t: "cm_tab_info" }] }
+  borrow:      { help: "borrow",      rows: [{ b: "mk_b_ask" }, { b: "mk_b_post" }, {}] },
+  pets:        { help: "pets",        rows: [{ b: "pt_miss" }, {}, { t: "pt_tab_mine", b: "pt_add" }] },
+  cats:        { help: "catpub",      rows: [{ b: "ca_rp_cta" }, { t: "ca_tab_protocols" }, {}] },
+  community:   { help: "community",   rows: [{ b: "cm_parcel", homes: true }, { t: "cm_tab_homes", b: "cm_tab_map", homes: true }, { t: "cm_tab_places" }] }
 };
 var JC_INTRO_MEM = {};
 function jcIntroSeen(k){
   if (JC_INTRO_MEM[k]) return true;
   try { return localStorage.getItem("jc_intro_" + k) === "1"; } catch (e) { return false; }
 }
-function jcIntroHtml(k){
+function jcIntroHtml(k, noHomes){
   var c = JC_INTRO[k];
   if (!c || !JC_ME || !JC_ME.community || document.documentElement.hasAttribute("data-jc-prompt") || jcIntroSeen(k)) return "";
   if (jcT("frm_in_h") === "frm_in_h" || jcT("frm_in_" + k + "_1b") === "frm_in_" + k + "_1b") return "";
   var m = jcModTitle(k), id = "jcIntro_" + k;
   var rows = c.rows.map(function(r, i){
     var v = { b: r.b ? jcT(r.b) : "", t: r.t ? jcT(r.t) : "" }, n = "frm_in_" + k + "_" + (i + 1);
-    return { icon: k, b: jcT(n + "b"), t: jcFmt(n + "t", v) };
-  });
+    return { icon: k, b: jcT(n + "b"), t: jcFmt(n + "t", v), off: noHomes && r.homes };
+  }).filter(function(r){ return !r.off; });
   return '<section class="explain intro" id="' + id + '" data-intro="' + esc(k) + '" aria-labelledby="' + id + 'H">' +
     '<h2 id="' + id + 'H" dir="auto">' + esc(jcFmt("frm_in_h", { m: m })) + '</h2>' + jcExplainHtml(rows, { foot:
       '<p class="foot"><a data-intro-help href="' + esc(jcHelpUrl(c.help)) + '">' + esc(jcFmt("frm_in_help", { m: m })) + '</a></p>' }) +
