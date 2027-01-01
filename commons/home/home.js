@@ -325,6 +325,7 @@ var VIEWS = {
     pushLoad();
     if (mhTab === "app" && screen !== "digest") dig.typed = "";   /* the code screen was left */
     if (mhTab === "app" && (!screen || screen === "digest")) { digRowPaint(); digWire(); digLoad(); }
+    else if (!dig.st) digLoad();   /* read before the App list is opened, so its row is there from the start */
     /* WP-b: this device stops getting this person's pushes first (never blocks: 3 s at most) */
     on("signOut", function(){
       busy("signOut", true);

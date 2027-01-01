@@ -48,6 +48,17 @@ test("row 1: no digest here: no row, and its address opens the App list; the row
   await expect(h1(page)).toHaveText("Notifications");
   await expect(page.locator("#appDigest")).toHaveCount(0);
 });
+test("CVP row 15: from Household, the row is there as soon as the App list is: nothing moves under a finger", async ({ page }) => {
+  const b = digestBackend({});
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  const read = page.waitForResponse(/\/rpc\/jc_digest_get/);
+  await page.goto("home/");
+  await (await read).finished();
+  await expect(page.locator("#mh-app")).toBeVisible();
+  const at = await page.evaluate(() => { document.querySelector("#mh-app").click(); return !!document.querySelector("#appDigest"); });   // drawn in the same step as the list
+  expect(at).toBe(true);
+});
 test("row 1: the settings can't be read: the App list without the row", async ({ page }) => {
   let n = 0;
   await open(page, {}, { rpc: { jc_digest_get: () => { n++; return { status: 500, body: { message: "boom" } }; } } });
