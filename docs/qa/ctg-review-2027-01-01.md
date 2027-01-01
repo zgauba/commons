@@ -28,3 +28,9 @@ Also fixed: Arabic dates in the history lists read in the wrong order (an older 
 | Live after the apply | 2578 the same, 0 unexplained; history row 1; 35 cats with a stage, 35 lines |
 | Security advisors | One per kind of notice, no new kind |
 | Pictures, today and new, 375 px, EN and AR | `docs/qa/ctg/`: looked at |
+| GitHub, the full suites | `e2e` and `e2e-webkit` green on `b465a37d` |
+| How-to pages | 3 changed in `jubail` and `e2e`, EN and AR; 12 of 12 equal the new default; none edited by a coordinator |
+
+## CVP row 14 (Post-merge), recorded here
+
+`zgauba/commons#308`, merged as `cf9bae4c`, 2027-01-01. `compare_live.sh`: PASS, 2578 the same, 0 unexplained (live also has this PR's migration). Sender `jc-push-send` is at version 12. commons.ae serves the 10 changed JS and CSS files equal to the merge. Pass.
