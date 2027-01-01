@@ -91,7 +91,7 @@ Compared with the app on 2026-12-31, by reading the code. Every button and tab n
 | Card | English | Arabic |
 |---|---|---|
 | Events 1 | **Sign your home up.** Open an event and tap "Sign Up". | **سجّل منزلك.** افتح فعالية واضغط «{t}». |
-| Events 2 | **See who's taking part.** An event's map shows the homes that signed up. Some events also show which are done for the night. | **اعرف من يشارك.** تعرض خريطة الفعالية المنازل المسجلة. وتعرض بعض الفعاليات أيضاً المنازل التي انتهت تلك الليلة. |
+| Events 2 | **See who's taking part.** When an event is held at homes, its map shows which signed up. Some also show which are done for the night. | **اعرف من يشارك.** عندما تُقام الفعالية في المنازل، تعرض خريطتها المنازل المسجلة. وتعرض بعض الفعاليات أيضاً المنازل التي انتهت تلك الليلة. |
 | Events 3 | **Want something new?** Tap "Request an Event". You can offer to run it too. | **تريد شيئاً جديداً؟** اضغط «{b}». ويمكنك أن تعرض تنظيمها أيضاً. |
 | Bookings 1 | **Find a court or pitch.** See where each one is and when it's free. | **اعثر على ملعب أو ساحة.** اعرف موقع كل منها ومتى يكون متاحاً. |
 | Bookings 2 | **Book in a few taps.** Tap "Times", pick a day, then a free time. | **احجز بضغطات قليلة.** اضغط «{b}»، ثم اختر يوماً ووقتاً متاحاً. |

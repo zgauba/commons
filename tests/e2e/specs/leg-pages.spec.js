@@ -65,11 +65,11 @@ test("privacy: names every processor and country, the MET paragraphs and the For
 // LGH-contract rows 2 and 3: what version 1.2 and Terms 1.1 newly say, one phrase each
 const NEW_IN = {
   privacy: {
-    en: { MK: "Marketplace admins see the reason and note of a report on a listing, never who sent it", P1: "Account emails at Mailtrap", P2: "Email digest: at Resend", P3: "for the person who runs Commons, with no people in them", P4: "A community admin acts on them, or after 180 days at the latest", P4b: "Never which home",
+    en: { P1b: "Sends account emails, such as a password reset", P2b: "Email digest (optional)", P2c: "Email digest: your settings", P3b: "32 days. This applies even if you turn the digest off", P4c: "How many homes said the same about a place, and when", MK: "Marketplace admins see the reason and note of a report on a listing, never who sent it", P1: "Account emails at Mailtrap", P2: "Email digest: at Resend", P3: "for the person who runs Commons, with no people in them", P4: "A community admin acts on them, or after 180 days at the latest", P4b: "Never which home",
       P5a: "The total doesn't record who tapped", P5b: "Our database provider's own logs", P5c: "Queued notifications: 7 days. Daily totals of notifications sent and opened: 90 days. The random code of a tapped notification: 8 days", P6: "get a person's agreement before they add that person's number",
       P7a: "If a community admin removes you.", P7b: "your name on anything you logged for the Cats programme stay until the sign-in has not been used for 30 days",
       P6b: "a contact number on a page stays until a coordinator changes or removes it", P8: "Only coordinators and community admins see a cat's microchip number", P8b: "A chip can be registered to an owner elsewhere; Commons keeps no owner", H22a: "the problems you marked as solved", H22b: "a note that only the cat team reads" },
-    ar: { MK: "سبب البلاغ عن إعلان وملاحظته، ولا يرون أبداً من أرسله", P1: "رسائل الحساب لدى Mailtrap", P2: "الملخص بالبريد: لدى Resend", P3: "لمن يدير كومنز، لا أشخاص فيها", P4: "أو بعد 180 يوماً على الأكثر",
+    ar: { P1b: "ترسل بريد الحساب، مثل إعادة تعيين كلمة المرور", P2b: "الملخص بالبريد (اختياري)", P2c: "الملخص بالبريد: إعداداتك", P3b: "ويبقى هذا سارياً حتى إذا أوقفت الملخص", P4b: "ولا يرون أبداً أي منزل", P5a: "ولا يسجّل الإجمالي من ضغط", MK: "سبب البلاغ عن إعلان وملاحظته، ولا يرون أبداً من أرسله", P1: "رسائل الحساب لدى Mailtrap", P2: "الملخص بالبريد: لدى Resend", P3: "لمن يدير كومنز، لا أشخاص فيها", P4: "أو بعد 180 يوماً على الأكثر",
       P5b: "سجلات مزوّد قاعدة البيانات نفسه", P5c: "الإشعارات المنتظرة: 7 أيام. الإجماليات اليومية للإشعارات المرسلة والمفتوحة: 90 يوماً. الرمز العشوائي لإشعار ضُغط عليه: 8 أيام", P6: "ورقم التواصل في صفحة من صفحات الإرشادات",
       P7a: "إذا أزالك مدير المجتمع.", P7b: "واسمك على ما سجّلته لبرنامج القطط فتبقى حتى يمر 30 يوماً",
       P6b: "رقم التواصل في صفحة حتى يغيّره منسّق أو يزيله", P8b: "ولا يحتفظ كومنز بأي مالك", P8: "ولا يرى رقم شريحة القطة إلا المنسّقون ومشرفو المجتمع", H22a: "والمشكلات التي حددتها كمحلولة", H22b: "وملاحظة لا يقرؤها إلا فريق القطط" },
@@ -78,8 +78,11 @@ const NEW_IN = {
 };
 for (const doc of ["privacy", "terms"]) for (const lang of ["en", "ar"]) test(`LGH: ${doc} says what this version adds (${lang})`, async ({ page }) => {
   await open(page, doc, lang);
-  const t = (await page.locator("article.legal").innerText()).replace(/\s+/g, " ");
-  expect(Object.entries(NEW_IN[doc][lang]).filter(([, s]) => !t.includes(s)).map(([k]) => k)).toEqual([]);
+  const t = (await page.locator("article.legal").textContent()).replace(/\s+/g, " ");   // not innerText: group headings show in capitals
+  const missing = (text) => Object.entries(NEW_IN[doc][lang]).filter(([, s]) => !text.includes(s)).map(([k]) => k);
+  expect(missing(t)).toEqual([]);
+  // the draft is English only, and its bold marks aren't on the page
+  if (lang === "en") expect(missing(fs.readFileSync(path.join(DRAFTS, doc === "privacy" ? "privacy-policy-draft.md" : "terms-of-use-draft.md"), "utf8").replace(/\*\*/g, "")), "in the draft").toEqual([]);
 });
 
 // ---------- row 4: links ----------
@@ -145,22 +148,6 @@ test("privacy: parcel alerts (PN): what is kept, who sees it and for how long; t
   for (const l of lines) { await expect(page.locator("article.legal")).toContainText(l); expect(draft).toContain(l); }
   await open(page, "privacy", "ar");
   for (const l of ["تنبيه طرد ترسله: منزلك", "يراه أفراد المنزل الموجّه إليه الطرد فقط", "ويُحذف سجله في التنظيف اليومي التالي", "ورقم واتساب الخاص بك إن أضفته", "أما الرقم في تنبيه طرد فيُحذف فوراً"]) await expect(page.locator("article.legal")).toContainText(l);
-});
-
-// R8: what version 1.2 adds: the digest, reports on places, notification totals, Mailtrap, removal by an admin
-test("privacy 1.2 and terms 1.1: the new lines are on the page and in the draft, EN and AR", async ({ page }) => {
-  const both = { privacy: [["Email digest (optional)", "How many homes said the same about a place, and when. Never which home", "The total doesn't record who tapped",
-      "Sends account emails, such as a password reset", "Email digest: your settings", "If a community admin removes you."],
-    ["الملخص بالبريد (اختياري)", "ترسل بريد الحساب، مثل إعادة تعيين كلمة المرور", "الملخص بالبريد: إعداداتك", "إذا أزالك مدير المجتمع."]],
-  terms: [["One account per person in each community."], ["حساب واحد لكل شخص في كل مجتمع."]] };
-  for (const [doc, file] of [["privacy", "privacy-policy-draft.md"], ["terms", "terms-of-use-draft.md"]]) {
-    const draft = fs.readFileSync(path.join(DRAFTS, file), "utf8");
-    await open(page, doc);
-    for (const l of both[doc][0]) { await expect(page.locator("article.legal")).toContainText(l); expect(draft, l).toContain(l); }
-    await page.locator("#langBtn").click();
-    for (const l of both[doc][1]) await expect(page.locator("article.legal")).toContainText(l);
-    await page.evaluate(() => localStorage.clear());
-  }
 });
 
 // ---------- footer (shared change L1): the links are on every page, EN and AR ----------

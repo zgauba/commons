@@ -311,8 +311,8 @@ and use it only on our instructions.
 | Feedback | The message: 12 months after it is handled (read by the person who runs Commons; for a request, marked done by that section's admins), and never more than 24 months. Contact details: 90 days after it is handled, or at once when you delete your account |
 | Notification devices | Until you turn notifications off, sign out or delete your account; or 90 days after the device was last seen. Queued notifications: 7 days. Daily totals of notifications sent and opened: 90 days. The random code of a tapped notification: 8 days |
 | Email digest: your settings | You turn the digest off or delete your account. If you never confirm it: 7 days. A code works for 24 hours at most, and is deleted in the next daily clean-up |
-| Email digest: fingerprints of who asked for a code | Until the last request is 24 hours old, then deleted in the next daily clean-up. Also if you turn the digest off or delete your account |
-| Email digest: numbers of emails that came back or were reported as spam | 32 days. Also if you turn the digest off or delete your account |
+| Email digest: fingerprints of who asked for a code | Until the last request is 24 hours old, then deleted in the next daily clean-up. This applies even if you turn the digest off or delete your account |
+| Email digest: numbers of emails that came back or were reported as spam | 32 days. This applies even if you turn the digest off or delete your account |
 | Email digest: at Resend | Each email: 30 days. Your entry as a reader is deleted there after you turn the digest off or delete your account. A blocked address: until we unblock it |
 | Email digest: counts and notes about problems for the person who runs Commons, with no people in them | Counts per community: 90 days. The rest: 12 months |
 | Your pet's profile | You remove it or your household leaves. A removed pet's record is then deleted after about 30 days, with its photo, its sightings and its care notes |

@@ -17,6 +17,14 @@ Change: the launch texts (`docs/plans/LGH-contract.md`): Privacy Policy 1.2, Ter
 | Agreeing again is asked by the page, not refused by every server function | Low | Accepted: as before this change |
 | "A community admin acts on them" (place reports) covers only reports that need one | Low | Accepted: the 180-day limit covers the rest |
 
+## Code review (`code-reviewer`), first round at `6958e86d`: 0 critical, 0 high
+| Finding | Severity | Disposition |
+|---|---|---|
+| The Events card said an event's map shows the homes that signed up: untrue for an event in one place | Medium | Fixed, English and Arabic: "When an event is held at homes, its map shows which signed up" |
+| The Arabic test skipped two facts the English one checks (P4b, P5a) | Low | Added |
+| Two tests in `leg-pages.spec.js` checked the same thing | Low | One loop now, the draft included |
+| "Also if you turn the digest off" could be read as "deleted then" | Low | Fixed in the page and the draft: "This applies even if…". Confirmed in `jc_digest_asks` and `jc_digest_mail_events`, whose clean-up goes by time only |
+
 ## Help, item by item
 Line numbers: the English text in `commons/help/`. Arabic is in the same file, same section.
 
