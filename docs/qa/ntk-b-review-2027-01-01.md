@@ -20,7 +20,16 @@ Second review, head `ec302d27`: approve, 0 critical, 0 high. One new Low: the gr
 ## The hosting companies' request logs (contract row 19), read 2027-01-01
 | Company | What its own pages say | Source |
 |---|---|---|
-| Supabase | API and database logs: Free 1 day, Pro 7, Team 28, Enterprise 90. A logged request can hold path, IP address, country, browser; request bodies of Edge Functions are not logged | supabase.com/pricing; docs: log-field-reference, functions/logging |
-| Cloudflare | Sampled request records: at least 31 days on every plan | developers.cloudflare.com/analytics/graphql-api/limits |
+| Supabase | API and database logs: Free 1 day, Pro 7, Team 28, Enterprise 90. A logged request can hold path, IP address, country, browser, and can be searched by the signed-in account's ID | supabase.com/pricing; docs: observability/log-field-reference, observability/logs |
+| Cloudflare | Sampled request records: at least 31 days on every plan, with the visitor's IP address | developers.cloudflare.com/analytics/graphql-api: limits, migration-guides/deprecated-graphql-names |
 
-**Not confirmed:** whether Cloudflare's records hold the visitor's IP address and the end of the tapped address. P5 says so, and promises nothing about it.
+The end of the tapped address at Cloudflare: its docs show the field for security events only and don't say for ordinary requests (eight of its documentation sets searched). P5 treats it as kept.
+
+## Third review and the independent check, on app and sender together (head `ce8fb5bf`)
+`code-reviewer`: approve, 0 critical, 0 high, 0 medium, 2 low: row 15 waits for GitHub; Supabase's log also knows the account (**fixed** in P5).
+Evaluator round 1 (interim): 17 PASS, 1 FAIL, 1 HUMAN, 1 CI-LATER, 2 DEFERRED, NOT READY.
+
+| Row | It said | Done |
+|---|---|---|
+| 19 | P5 didn't say what the hosts keep about the tapped address | **Fixed**: P5 says it, with sources |
+| 14 | At 320 px a name broke inside a word; the cards differed a little from Modules; the table is Zeeshan's to accept | **Fixed**: each name has its own line with its numbers under it, in the same cards as Modules. New check in the 320 px test; it failed on a planted break, EN and AR. `metrics`, `strings-parity` and pictures: 90 passed, both browsers. The table itself: Zeeshan asked for it, his to accept |

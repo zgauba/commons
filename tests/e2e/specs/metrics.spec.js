@@ -396,8 +396,8 @@ test.describe("NTK: the Notifications part", () => {
       none: "لم يُرسل شيء خلال 28 يومًا.",
       quiet: "لم يُفتح أي إشعار خلال 7 أيام. تحقق من وصول الإشعارات.", failed: "تعذّر تحميل الأرقام." },
   };
-  const card = (page, name) => page.locator("#metPush .bklist > li", { has: page.locator("h2", { hasText: name }) });
-  const row = (page, name) => card(page, name).locator("tbody tr");
+  const card = (page, name) => page.locator("#metPush .care > li", { has: page.locator("h2", { hasText: name }) });
+  const row = (page, name) => card(page, name).locator("tbody");
   const line = (k, ...n) => k + n.join("");                                              // a row's cells, read one after the other
   async function show(page, lang, opts) {
     await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
@@ -418,13 +418,13 @@ test.describe("NTK: the Notifications part", () => {
       const sent = PUSH.communities[1].kinds.filter((k) => k.sent_28);                       // cat_report: nothing sent, left out
       await expect(row(page, "Jubail Commons")).toHaveText(sent.map((k, i) => line(t.kinds[i], k.sent_7, k.opened_7, k.sent_28, k.opened_28)));
       await expect(row(page, "Jubail Commons").first().locator("td")).toHaveText([sent[0].sent_7, sent[0].opened_7, sent[0].sent_28, sent[0].opened_28].map(String));
-      await expect(card(page, "End-to-End Test").locator(".meta")).toHaveText(t.none);
+      await expect(card(page, "End-to-End Test").locator(".note")).toHaveText(t.none);
       await expect(row(page, "End-to-End Test")).toHaveCount(0);
       await expect(page.locator("#metPush")).not.toContainText(/[%٪]|undefined|null|NaN/);
       await expect(page.locator(".metquiet")).toHaveCount(0);
     });
 
-    test(`on the smallest phone every number and heading stays on one line, and nothing scrolls sideways (${lang})`, async ({ page }) => {
+    test(`on the smallest phone every number and heading stays on one line, no name breaks inside a word, and nothing scrolls sideways (${lang})`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 800 });
       await show(page, lang, { push: pushWith(kind("borrow_request", 1234, 1034, 4321, 4021), kind("a_kind_with_a_long_name_here", 24, 10, 61, 30)) });
       await page.locator("#metPush > summary").click();
@@ -434,8 +434,15 @@ test.describe("NTK: the Notifications part", () => {
         return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
       }));
       expect(lines).toEqual(Array(14).fill(1));
+      const broken = await card(page, "Jubail Commons").locator("tbody th").first().evaluate((th) => {       // a name wraps between words, never inside one
+        const n = document.createTreeWalker(th, NodeFilter.SHOW_TEXT).nextNode(), out = [];
+        for (const m of n.data.matchAll(/\S+/g)) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+          if (new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1) out.push(m[0]); }
+        return out;
+      });
+      expect(broken).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-      const [table, box] = await card(page, "Jubail Commons").evaluate((li) => [li.querySelector("table").getBoundingClientRect().width, li.clientWidth - 28]);
+      const [table, box] = await card(page, "Jubail Commons").evaluate((li) => [li.querySelector("table").getBoundingClientRect().width, li.clientWidth - 2 * parseFloat(getComputedStyle(li).paddingLeft)]);
       expect(table).toBeLessThanOrEqual(box + 1);
     });
 

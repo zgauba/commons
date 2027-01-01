@@ -462,8 +462,8 @@ Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` sinc
 |---|---|
 | Status | **Platform Metrics only** (`kindTable()` in `admin/metrics/metrics.js`, `.numtable` and `.numname` in `admin.css`, NTK, 2027-01-01; Zeeshan: "Make sure the notification report is easy to read", "Tables even"). A second user moves both to `blocks.js` and `app.css` |
 | Native basis | `table` |
-| Markup | In a list card: `h2.numname`, then `table.numtable` named by it: the thing in a row heading, its numbers in `td`, group headings (7 days, 28 days) over column headings (Sent, Opened) |
-| Variants / states | A number or a column heading never breaks over two lines, also at 320 px; the name wraps. A missing number is a dash, never 0 |
+| Markup | In a `.care` card: `h2.nm.numname`, then `table.numtable` named by it. Group headings (7 days, 28 days) over column headings (Sent, Opened); then one `tbody` per thing: its name across the whole width, its numbers under it |
+| Variants / states | A number or a column heading never breaks over two lines, also at 320 px; a name wraps between words, never inside one. A missing number is a dash, never 0 |
 | Accessibility | `scope` on every heading; a code in the name column keeps its own direction and lines up with the names |
 | Use / Don't | The same few numbers for several things, to compare. One thing: Number boxes or the Facts list. Never a sentence with four numbers in it |
 

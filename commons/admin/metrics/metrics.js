@@ -182,20 +182,21 @@ function notifications(d){
   if (!pushNums) return '<p class="help">' + esc(jcT("met_working")) + '</p>';
   var to = jcIsDate(pushNums.to) ? jcDayText(pushNums.to) : "–";
   return '<div class="help rich"><ul><li>' + esc(jcFmt("met_p_to", { d: to })) + '</li><li><b>' + esc(jcT("met_p_min")) + '</b> ' + esc(jcT("met_p_why")) + '</li></ul></div>' +
-    '<ul class="bklist">' + arr(d.communities).map(function(c, i){
+    care(arr(d.communities).map(function(c, i){
       var kinds = kindsSent(c), id = "metPushC" + i;
-      return '<li><h2 class="numname" id="' + id + '" dir="auto">' + esc(commLabel(c)) + '</h2>' +
-        (kinds.length ? kindTable(kinds, id) : '<span class="meta">' + esc(jcT("met_p_none")) + '</span>') + '</li>';
-    }).join("") + '</ul>';
+      return '<li><h2 class="nm numname" id="' + id + '" dir="auto">' + esc(commLabel(c)) + '</h2>' +
+        (kinds.length ? kindTable(kinds, id) : '<span class="note">' + esc(jcT("met_p_none")) + '</span>') + '</li>';
+    }));
 }
+/* each kind's name has a line of its own, its four numbers under it: next to them a name broke inside a word at 320 px */
 function kindTable(kinds, by){
   var two = '<th scope="col">' + esc(jcT("met_p_sent")) + '</th><th scope="col">' + esc(jcT("met_p_opened")) + '</th>';
-  return '<table class="numtable" aria-labelledby="' + by + '"><colgroup></colgroup><colgroup span="2"></colgroup><colgroup span="2"></colgroup><thead><tr><td rowspan="2"></td><th colspan="2" scope="colgroup">' + esc(jcT("met_p_7")) +
-    '</th><th colspan="2" scope="colgroup">' + esc(jcT("met_p_28")) + '</th></tr><tr>' + two + two + '</tr></thead><tbody>' +
+  return '<table class="numtable" aria-labelledby="' + by + '"><colgroup span="2"></colgroup><colgroup span="2"></colgroup><thead><tr><th colspan="2" scope="colgroup">' + esc(jcT("met_p_7")) +
+    '</th><th colspan="2" scope="colgroup">' + esc(jcT("met_p_28")) + '</th></tr><tr>' + two + two + '</tr></thead>' +
     kinds.map(function(k){
-      return '<tr><th scope="row" dir="auto">' + esc(kindName(k.kind)) + '</th>' +
-        [k.sent_7, k.opened_7, k.sent_28, k.opened_28].map(function(n){ return '<td>' + esc(n0(n)) + '</td>'; }).join("") + '</tr>';
-    }).join("") + '</tbody></table>';
+      return '<tbody><tr><th colspan="4" scope="rowgroup" dir="auto">' + esc(kindName(k.kind)) + '</th></tr><tr>' +
+        [k.sent_7, k.opened_7, k.sent_28, k.opened_28].map(function(n){ return '<td>' + esc(n0(n)) + '</td>'; }).join("") + '</tr></tbody>';
+    }).join("") + '</table>';
 }
 /* the last two parts; .jcstack puts the page's 12px around the lines between them */
 function modulesAndPush(d){
