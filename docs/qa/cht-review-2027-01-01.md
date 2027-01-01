@@ -25,3 +25,20 @@ Reviewers: `database-reviewer`, `security-reviewer` and `code-reviewer`. All: sa
 ## Live (2027-01-01)
 Before the apply: 2506 items the same, 0 unexplained. After: 2526, 0 unexplained. The texts: a trial that undid itself, then the load. Read back: defaults, `jubail` and `e2e`, six each, word for word the private file.
 Supabase's security advice: the same 5 kinds as before. The new table is listed as "RLS enabled, no policy", which is meant: no client may read it.
+
+## Evaluator
+Round 1 (interim), HEAD `cd0a6edc`, contract `0e169bd3`: NOT READY. Every local proof it ran passed: `cats.spec.js` 310 passed in both browsers, its own rehearsal with its own undo probe 10123 checks, its own search for the texts (none of 381 sentences in the branch). "I found no fault in the code."
+
+| Row | Verdict | Why | Since |
+|---|---|---|---|
+| 1, 2, 3, 5, 8 | PASS | | |
+| 4, 6, 6a, 7 | FAIL | The wording changed between the contract's first commit and its second, 80 seconds later and before any code, without a `Re-agreed` line | The line is now in the contract. The proofs themselves passed |
+| 6b (and the live half of 7) | HUMAN | Needs a read of the live database | Read back by the builder, see "Live" |
+| Intent check | FAIL | The recorded PASS is for the second version; the first was told FIX | Can't be changed afterwards: for Zeeshan to accept |
+
+No final round: what is left is Zeeshan's to accept, not a proof the evaluator can run.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=cd0a6edc3f906e804ea5fd6bf7616d5378a1c959 contract=0e169bd3
+CODE-REVIEW: critical=0 high=0 head=d70184f5c0300deb38237f64f358f06b78ed7e8a
