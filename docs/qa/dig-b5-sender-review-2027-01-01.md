@@ -27,3 +27,10 @@ Also in this pull request: `ROADMAP.md` status lines that were out of date (ligh
 
 ## Live
 Before, 2027-01-01: 0 communities on, held `by_hand`, 0 readers, 0 contacts, key 0, 0 runs, 0 untold alarms, 20 jobs, 115 migrations, never called. `jc-email-send` version 5.
+
+Deployed 2027-01-01 04:25 UTC from the reviewed code (`supabase/` unchanged since `b94cd418`), on Zeeshan's permission for that command:
+- Read before: the live files equal `main`. Read back after: the live files equal this branch, all seven (`diff -r`, no difference).
+- Called without the single-use number: `{"error":"forbidden"}` 403.
+- `jc-email-send` version 6, active, `verify_jwt` off. `jc-push-send` 10, `jc-email-link` 1, `jc-email-hook` 2, as before.
+- After: 0 communities on, held `by_hand`, 0 readers, 0 contacts, key 0, 0 runs, 0 untold alarms, 20 jobs, 115 migrations, never called; 0 failed job runs in ten minutes.
+- Going back: deploy `supabase/commons/functions/jc-email-send` from `main` at `20444e77`.

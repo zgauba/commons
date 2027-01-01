@@ -12,11 +12,11 @@ Zeeshan's words, 2027-01-01: asked "Shall I start both: build the two digest sen
 
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
-| 1 | **"Choose What's In It" opens the Email Digest screen,** in English and Arabic, daily and weekly, in the HTML and in the text, for the reader's own community. The app knows that address. Every other link is as it was | `digest.test.mjs`, `expected.mjs` (fails today) | |
-| 2 | **With no list of ours left at Resend, a list of Broadcasts that can't be read no longer keeps the run open:** it ends the same morning, and the next morning everybody gets their digest | `failures.test.mjs`, new test (fails today) | |
-| 3 | **While a list is left, nothing changes:** its draft is deleted first, then the list; a draft or a list that can't be deleted keeps the run open as before; no text stays at Resend and nobody gets two emails | The existing tests of rows 18 to 21 and b5, unchanged and passing, the 600 mornings with two faults among them | |
-| 4 | Nothing else changes: no database change, no other function, nothing under `commons/`. Code and security reviews: 0 critical, 0 high | The diff; `docs/qa/dig-b5-sender-review-2027-01-01.md` | |
-| 5 | **Live, and nothing moved.** `jc-email-send` read back file by file, equal to the branch; a call without the single-use number is refused with 403; the digest still off everywhere and on hold, no key | Output in the review | |
+| 1 | **"Choose What's In It" opens the Email Digest screen,** in English and Arabic, daily and weekly, in the HTML and in the text, for the reader's own community. The app knows that address. Every other link is as it was | `digest.test.mjs`, `expected.mjs` (fails today) | Pass |
+| 2 | **With no list of ours left at Resend, a list of Broadcasts that can't be read no longer keeps the run open:** it ends the same morning, and the next morning everybody gets their digest | `failures.test.mjs`, new test (fails today) | Pass |
+| 3 | **While a list is left, nothing changes:** its draft is deleted first, then the list; a draft or a list that can't be deleted keeps the run open as before; no text stays at Resend and nobody gets two emails | The existing tests of rows 18 to 21 and b5, unchanged and passing, the 600 mornings with two faults among them | Pass |
+| 4 | Nothing else changes: no database change, no other function, nothing under `commons/`. Code and security reviews: 0 critical, 0 high | The diff; `docs/qa/dig-b5-sender-review-2027-01-01.md` | Pass |
+| 5 | **Live, and nothing moved.** `jc-email-send` read back file by file, equal to the branch; a call without the single-use number is refused with 403; the digest still off everywhere and on hold, no key | Output in the review | Pass |
 
 ## Out of scope
 The Resend key, K0 to K6, the first real digest, lifting the hold. Screens: none change. Help: none, the link's name stays the same.
