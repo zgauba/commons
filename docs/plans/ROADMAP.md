@@ -1542,11 +1542,11 @@ village-only events + sign-up limits (unless Haq al Laila needs it) · Events or
   6. **Volunteer shifts** last: the WhatsApp group already does this job; build only if coordinators ask.
   Revisit the shared red (incident pins vs missing-cat station dots) only if testers mix them up.
 - **AI photo matching for cats** (is this the cat we already have?): after launch (Zeeshan 2027-01-01). Needs `/plan-change`: which service sees the photos, its cost and the Privacy Policy line.
-- **Cats: gaps against the team's list** (checked 2027-01-01, 96 points: 36 covered, 15 partly, 16 not, 2 in CVP, 22 already listed here for after launch, 5 decided against). Four small ones are proposed **before** launch; Zeeshan decides:
-  1. A flagged problem can't be marked as solved, so the Problems list only grows (small to medium).
-  2. A cat's TNVR stage is overwritten at each step, with no dates kept (small).
-  3. No note on a cat that only the team can read (small).
-  4. The vet form's follow-up date is called "Next dose due", also when nothing was vaccinated (wording).
+- **Cats: gaps against the team's list** (checked 2027-01-01, 96 points: 36 covered, 15 partly, 16 not, 2 in CVP, 22 already listed here for after launch, 5 decided against). Four small ones, **before** launch (Zeeshan 2027-01-01: "build all 4."): ✓ **CTG, 2027-01-01** (`CTG-contract.md`):
+  1. A coordinator marks a flagged problem as solved; Problems shows what is still open.
+  2. Every change of a cat's TNVR stage is kept, with its day. Only `jc_cat_save` writes these lines: an import by direct SQL must add its own.
+  3. A team note on a cat, never shown to residents. On a merged record it can only be changed after Undo Merge.
+  4. The vet form's date is "Next dose due" only after a vaccine.
 
 ## Event calendar
 

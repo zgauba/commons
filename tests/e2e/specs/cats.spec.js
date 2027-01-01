@@ -1117,7 +1117,7 @@ test("a coordinator adds a cat: name or coat required, the server gets the form,
   expect(sent.p_cat).toBeNull();
   // DS-4 premortem #1: the exact payload, every field (the editor's rebuild must not drop or rename one)
   expect(sent.p_fields).toEqual({ name: "Gwen", old_id: "JB-12", coat: null, story: null, status_source: null, sterilised_source: null,
-    tnvr_place: null, sex: "unknown", life_stage: "unknown", status: "foster", ear_tip: "present", sterilised: "unknown", tnvr: "none",
+    team_note: null, tnvr_place: null, sex: "unknown", life_stage: "unknown", status: "foster", ear_tip: "present", sterilised: "unknown", tnvr: "none",
     ear_side: "right", status_on: "2026-11-12", tnvr_on: null, area_id: A_SOUK, station_id: S1, confirmed: false, chip: "unscanned", chip_number: null });
   await expect(page.locator("h1")).toHaveText("Edit C-004");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/cats-coordinator-editor.png", fullPage: true });
@@ -1569,7 +1569,7 @@ test("DS-4b: cat editor — pills for sex / life stage / ear tip / sterilisation
   await page.locator("#caCatSave").click();
   await expect(page.locator("#msg")).toHaveText("Saved.");
   expect(sent.p_fields).toEqual({ chip: "chipped", chip_number: "985141000123456", name: "Caramel", old_id: "JB-07", coat: "Orange tabby", story: "Very gentle, loves cuddles.",
-    status_source: "Lead feeder", sterilised_source: "Clinic card", tnvr_place: "Souk station", sex: "male", life_stage: "senior",
+    status_source: "Lead feeder", sterilised_source: "Clinic card", team_note: null, tnvr_place: "Souk station", sex: "male", life_stage: "senior",
     status: "community", ear_tip: "absent", sterilised: "yes", tnvr: "returned", ear_side: null, status_on: "2026-11-15", tnvr_on: "2026-10-20",
     area_id: A_SOUK, station_id: S1, confirmed: true });
   if (process.env.SHOT_DIR) { await page.locator("#caEditCat").click(); await page.screenshot({ path: process.env.SHOT_DIR + "/ds4b-cat-editor.png", fullPage: true }); }
@@ -1783,6 +1783,183 @@ test("CC-5: a coordinator logs a vet visit — cats, what was done, vaccine, lin
     done: ["sterilisation", "vaccination"], vaccine: "rabies", vaccine_name: "Rabisin", next_due: isoIn(365), invoice_no: null,
     doc_url: DRIVE, shared: true, note: null, cats: [K1, K2] });                                       // exact
   await expect(page.locator("#caTab_log")).toHaveAttribute("aria-selected", "true");                     // back on Activity
+});
+
+// ---------- CTG: four gaps from the cat team's list (docs/plans/CTG-contract.md) ----------
+const V2 = "ffffffff-0000-4000-8000-000000000011";
+for (const lang of ["en", "ar"]) {
+  const inLang = (page) => lang === "ar" ? page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} }) : null;
+
+  test(`CTG row 4: a coordinator marks a problem as solved, sees the solved ones and takes it back (${lang})`, async ({ page }) => {
+    const T = { en: { solve: "Mark as Solved", undo: "Not Solved", ok: "Marked as solved.", back: "Back in the problems to solve.", show: "Show Solved", hide: "Show Unsolved",
+      none: "No problems to solve.", noneS: "No solved problems yet.", line: /^Solved · .*2027 · by \u2068?Cora\u2069?$/ },
+    ar: { solve: "تحديد كمحلولة", undo: "لم تُحل", ok: "سُجّلت المشكلة على أنها محلولة.", back: "عادت إلى المشكلات التي تنتظر الحل.", show: "عرض المحلولة", hide: "عرض غير المحلولة",
+      none: "لا مشكلات تنتظر الحل.", noneS: "لا مشكلات محلولة بعد.", line: /^حُلّت · .*Cora/ } }[lang];
+    await inLang(page);
+    const sink = { activity: [] }, rpc = logBackend(["cats"], sink), solved = { [V1]: false, [V2]: false };
+    const entry = (id) => Object.assign({}, ITEMS[0], { id, problem: id === V1 ? "Bowl broken" : "Ants in the food", can_solve: true, solved: solved[id],
+      solved_on: solved[id] ? "2027-01-01" : null, solved_by: solved[id] ? "Cora" : null });
+    rpc.jc_cat_activity = (a) => { sink.activity.push(a);
+      return ok({ items: [V1, V2].filter((id) => a.p_kind === "problem" ? !solved[id] : a.p_kind === "solved" ? solved[id] : true).map(entry), more: false, can_edit: true }); };
+    rpc.jc_cat_problem_solve = (a) => { sink.solve = a; solved[a.p_visit] = a.p_solved; return ok({ visit: entry(a.p_visit) }); };
+    await stubBackend(page, { rpc });
+    await signIn(page);
+    await page.goto("cats/");
+    await page.locator("#caTab_log").click();
+    await expect(page.locator("#caSolvedTog")).toHaveCount(0);                                   // under Problems only
+    await page.locator("#caLk_problem").click();
+    const list = page.locator("#caLogList"), tog = page.locator("#caSolvedTog"), one = (id) => page.locator(`.caLog[data-log="${id}"]`);
+    await expect(list.locator(".caLog")).toHaveCount(2);
+    await expect(tog).toHaveText(T.show);
+    await expect(one(V1).locator("[data-lsolve]")).toHaveText(T.solve);
+    await expect(one(V1).locator("[data-solved]")).toHaveCount(0);
+    const asked = sink.activity.length;
+    await one(V1).locator("[data-lsolve]").click();
+    await expect(page.locator("#msg")).toHaveText(T.ok);
+    expect(sink.solve).toEqual({ p_visit: V1, p_solved: true });
+    await expect(list.locator(".caLog")).toHaveCount(1);                                         // it left the list …
+    expect(sink.activity.length).toBe(asked);                                                    // … without reading it again
+    await expect(tog).toBeFocused();
+    await one(V2).locator("[data-lsolve]").click();
+    await expect(list.locator("[data-lognone]")).toHaveText(T.none);
+    await tog.click();
+    await expect(tog).toHaveText(T.hide);
+    await expect(page.locator("#caLk_problem")).toHaveAttribute("aria-pressed", "true");         // still the Problems chip
+    expect(sink.activity[sink.activity.length - 1].p_kind).toBe("solved");
+    await expect(list.locator(".caLog")).toHaveCount(2);
+    await expect(one(V1).locator("[data-solved]")).toHaveText(T.line);
+    await expect(one(V1).locator(".caProblem")).not.toHaveClass(/warn/);
+    await one(V1).locator("[data-lsolve]").click();
+    await expect(page.locator("#msg")).toHaveText(T.back);
+    expect(sink.solve).toEqual({ p_visit: V1, p_solved: false });
+    await expect(list.locator(".caLog")).toHaveCount(1);
+    await expect(one(V2).locator("[data-lsolve]")).toHaveText(T.undo);
+    await one(V2).locator("[data-lsolve]").click();
+    await expect(list.locator("[data-lognone]")).toHaveText(T.noneS);
+    await tog.click();
+    await expect(list.locator(".caLog")).toHaveCount(2);
+    await page.locator("#caLk_all").click();                                                     // everywhere else it stays, with its mark
+    await one(V1).locator("[data-lsolve]").click();
+    await expect(one(V1).locator("[data-solved]")).toHaveText(T.line);
+    await expect(one(V1).locator("[data-lsolve]")).toBeFocused();
+    await expect(list.locator(".caLog")).toHaveCount(2);
+  });
+
+  test(`CTG rows 6 and 8: the cat's page shows the team note and the TNVR history to a volunteer (${lang})`, async ({ page }) => {
+    const T = { en: ["Team note", "TNVR history", ["Returned", "At the clinic", "Booked", "Needs TNVR"]], ar: ["ملاحظة الفريق", "سجل الإمساك والتعقيم والإعادة", ["أُعيدت", "في العيادة", "محجوزة", "تحتاج إلى ذلك"]] }[lang];
+    await inLang(page);
+    const extra = { team_note: "Hides under the ramp.\nBring the blue carrier.", merged_notes: [{ code: "C-003", note: "Limps a little" }],
+      tnvr_log: [{ tnvr: "returned", on: "2026-10-20", place: "Souk station", at: "2026-10-21T08:00:00Z", code: "C-001" }, { tnvr: "clinic", on: null, place: null, at: "2026-10-15T08:00:00Z", code: "C-001" },
+        { tnvr: "booked", on: "2026-10-01", place: null, at: null, code: "C-003" }, { tnvr: "needed", on: null, place: null, at: null, code: "C-001" }] };
+    const rpc = member(["cats_vol"]);
+    rpc.jc_cat_register = () => { const r = regFor(false); Object.assign(r.cats[0], extra); return ok(r); };
+    await stubBackend(page, { rpc });
+    await signIn(page);
+    await page.goto("cats/");
+    await page.locator(`[data-cat="${K1}"]`).click();
+    await expect(page.locator("h2.group", { hasText: T[0] })).toHaveCount(1);
+    await expect(page.locator("#caTeam > p")).toHaveText(extra.team_note);
+    expect((await page.locator("#caTeam > p").innerText()).split("\n")).toHaveLength(2);           // its line break shows
+    await expect(page.locator("#caTeam > div")).toHaveText("C-003Limps a little");
+    await expect(page.locator("h2.group", { hasText: T[1] })).toHaveCount(1);
+    await expect(page.locator("#caTnvrHist .nm")).toHaveText(T[2]);
+    if (lang === "ar") expect(await page.locator("#caTnvrHist .st").first().evaluate((e) => { const r = document.createRange(), t = e.firstChild;   // the day stands right of the month
+      const x = (w) => { const i = t.data.indexOf(w); r.setStart(t, i); r.setEnd(t, i + w.length); return r.getBoundingClientRect().left; }; return x("20 ") > x("2026"); })).toBe(true);
+    await expect(page.locator("#caTnvrHist .st")).toHaveCount(3);                                  // the last one's day isn't known: no day
+    await expect(page.locator("#caTnvrHist li").nth(0).locator(".note")).toHaveText("Souk station");
+    await expect(page.locator("#caTnvrHist li").nth(2).locator(".note")).toHaveText("C-003");
+    await page.locator("#jcBackBtn").click();
+    await page.locator(`[data-cat="${K2}"]`).click();                                              // nothing to say: no headings
+    await expect(page.locator("h1")).toBeVisible();
+    await expect(page.locator("#caTeam, #caTnvrHist")).toHaveCount(0);
+    await expect(page.locator("h2.group", { hasText: T[1] })).toHaveCount(0);
+  });
+
+  test(`CTG row 8: the team note on the form (${lang})`, async ({ page }) => {
+    const help = { en: "Coordinators and volunteers read this on the cat's page. Residents never see it. No residents' names, phone numbers or villa numbers here.",
+      ar: "يقرؤها المنسقون والمتطوعون في صفحة القطة، ولا يراها السكان أبداً. لا تكتب هنا أسماء السكان أو أرقام هواتفهم أو أرقام فللهم." }[lang];
+    await inLang(page);
+    const rpc = member(["cats"]);
+    let sent = null;
+    rpc.jc_cat_register = () => { const r = regFor(true); r.cats[0].team_note = "Hides under the ramp."; return ok(r); };
+    rpc.jc_cat_save = (a) => { sent = a; const r = regFor(true); r.cats[0].team_note = a.p_fields.team_note; return ok(r); };
+    await stubBackend(page, { rpc });
+    await signIn(page);
+    await page.goto("cats/");
+    await page.locator(`[data-cat="${K1}"]`).click();
+    await page.locator("#caEditCat").click();
+    await expect(page.locator("#caCTeam")).toHaveValue("Hides under the ramp.");
+    await expect(page.locator("#caCTeam")).toHaveAttribute("maxlength", "500");
+    await expect(page.locator("#caCTeamHelp")).toHaveText(help);
+    await page.locator("#caCTeam").fill("Hides under the ramp.\nBites.");
+    await page.locator("#caCatSave").click();
+    await expect(page.locator("#caTeam > p")).toHaveText("Hides under the ramp.\nBites.");
+    expect(sent.p_fields.team_note).toBe("Hides under the ramp.\nBites.");
+    await page.locator("#caEditCat").click();
+    await page.locator("#caCTeam").fill("  ");
+    await page.locator("#caCatSave").click();
+    await expect(page.locator("#caEditCat")).toBeVisible();
+    await expect(page.locator("#caTeam")).toHaveCount(0);
+    expect(sent.p_fields.team_note).toBeNull();                                                    // cleared
+  });
+
+  test(`CTG row 9: the vet date is the next dose only after a vaccine (${lang})`, async ({ page }) => {
+    const T = { en: ["Next vet visit due (optional)", "Next dose due (optional)", /^next vet visit due /, /^overdue since /, /Rabies.* · next dose due /],
+      ar: ["موعد الزيارة البيطرية التالية (اختياري)", "موعد الجرعة التالية (اختياري)", /^الزيارة البيطرية التالية /, /^متأخرة منذ /, / · الجرعة التالية /] }[lang];
+    await inLang(page);
+    const id = (n) => "ffffffff-0000-4000-8000-0000000000a" + n, plain = { done: ["checkup"], vaccine: null, vaccine_name: null };
+    const vets = [vetItem(true, Object.assign({ id: id(1) }, plain)), vetItem(true, Object.assign({ id: id(2), next_due: "2026-12-01", overdue: true }, plain)), vetItem(true, { id: id(3) })];
+    const rpc = vetBackend(["cats"], { activity: [] });
+    rpc.jc_cat_activity = () => ok({ items: vets, more: false, can_edit: true });
+    await stubBackend(page, { rpc });
+    await signIn(page);
+    await page.goto("cats/");
+    await page.locator("#caTab_log").click();
+    const due = (n) => page.locator(`.caLog[data-log="${id(n)}"] > div:not(.meta):not(.head):not(.acts)`).nth(1);
+    await expect(due(1)).toHaveText(T[2]);
+    await expect(due(2)).toHaveText(T[3]);
+    await expect(due(3)).toHaveText(T[4]);
+    await page.locator("#caLogAct").click();
+    await page.locator("#caKind_vet").click();
+    await expect(page.locator("#caVtDueL")).toHaveText(T[0]);
+    await page.locator("#caVtDue").fill(isoIn(30));
+    await page.locator('[data-vtdone="checkup"]').check();
+    await expect(page.locator("#caVtDueL")).toHaveText(T[0]);
+    await page.locator('[data-vtdone="vaccination"]').check();
+    await expect(page.locator("#caVtDueL")).toHaveText(T[1]);
+    await page.locator('[data-vtdone="vaccination"]').uncheck();
+    await expect(page.locator("#caVtDueL")).toHaveText(T[0]);
+    await expect(page.locator("#caVtDue")).toHaveValue(isoIn(30));                                 // the typed date stays
+  });
+}
+
+test("CTG row 4: every loaded problem solved and older ones left: the next ones come, not 'No problems to solve.'", async ({ page }) => {
+  const sink = { activity: [] }, rpc = logBackend(["cats"], sink);
+  let solved = false;
+  const entry = (id, x) => Object.assign({}, ITEMS[0], { id, can_solve: true, solved: false }, x);
+  rpc.jc_cat_activity = (a) => ok(a.p_kind !== "problem" ? { items: [], more: false, can_edit: true }
+    : { items: [solved ? entry(V2, { problem: "Ants in the food" }) : entry(V1)], more: !solved, can_edit: true });
+  rpc.jc_cat_problem_solve = (a) => { solved = true; return ok({ visit: entry(a.p_visit, { solved: true, solved_on: "2027-01-01", solved_by: "Cora" }) }); };
+  await stubBackend(page, { rpc });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  await page.locator("#caLk_problem").click();
+  await expect(page.locator("#caLogList [data-lmore]")).toBeVisible();
+  await page.locator(`.caLog[data-log="${V1}"] [data-lsolve]`).click();
+  await expect(page.locator("#caLogList .caProblem")).toContainText("Ants in the food");
+  await expect(page.locator("#caLogList [data-lognone]")).toHaveCount(0);
+});
+
+test("CTG row 4: a volunteer sees the mark, not the button; without the solver's account, no name", async ({ page }) => {
+  const sink = { activity: [] }, rpc = logBackend(["cats_vol"], sink);
+  rpc.jc_cat_activity = () => ok({ items: [Object.assign({}, ITEMS[0], { solved: true, solved_on: "2027-01-01", solved_by: null, can_solve: false })], more: false, can_edit: false });
+  await stubBackend(page, { rpc });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  await expect(page.locator("[data-solved]")).toHaveText(/^Solved · .*2027$/);                       // the solver's account is gone: no name
+  await expect(page.locator("[data-lsolve]")).toHaveCount(0);
 });
 
 for (const lang of ["en", "ar"]) test(`CVP: a vet visit says what it changes on the cat, and the cat's page shows it at once (${lang})`, async ({ page }) => {
@@ -2088,11 +2265,11 @@ test("CC-5: the vet form refuses what the server would (dates, unticked vaccine,
   await page.locator("#caVtOn").fill(isoIn(-10));
   await page.locator("#caVtDue").fill(isoIn(-10));                                 // not after the visit
   await page.locator("#caVtSave").click();
-  await expect(page.locator("#msg")).toHaveText("The next dose is due after the visit, and within 5 years.");
+  await expect(page.locator("#msg")).toHaveText("The next date must be after the visit, and within 5 years.");
   await expect(page.locator("#caVtDue")).toBeFocused();
   await page.locator("#caVtDue").fill(isoIn(-10 + 365 * 5 + 3));                   // more than 5 years on
   await page.locator("#caVtSave").click();
-  await expect(page.locator("#msg")).toHaveText("The next dose is due after the visit, and within 5 years.");
+  await expect(page.locator("#msg")).toHaveText("The next date must be after the visit, and within 5 years.");
   await page.locator("#caVtDue").fill("");
   // a vaccine chosen, then Vaccination unticked: nothing about a vaccine is sent
   await page.locator('[data-vtdone="vaccination"]').check();

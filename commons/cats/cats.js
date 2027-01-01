@@ -470,7 +470,7 @@ var CA_SEX = ["female", "male", "unknown"], CA_LIFE = ["kitten", "adult", "senio
     CA_EAR = ["present", "absent", "unclear"], CA_STER = ["yes", "no", "unknown"],
     CA_CHIP = ["unscanned", "none", "chipped"],                              /* CC-9 */
     CA_TNVR = ["none", "needed", "booked", "captured", "clinic", "returned"];
-var CA_TEXT = ["name", "old_id", "coat", "story", "status_source", "sterilised_source", "tnvr_place"];
+var CA_TEXT = ["name", "old_id", "coat", "story", "status_source", "sterilised_source", "tnvr_place", "team_note"];   /* team_note: CTG */
 function isCat(c){ return hObj(c) && typeof c.id === "string" && typeof c.code === "string"; }
 function catsList(d){ return (d && Array.isArray(d.cats) ? d.cats : []).filter(isCat); }
 function strs(a){ return Array.isArray(a) ? a.filter(function(x){ return typeof x === "string" && x; }) : []; }
@@ -563,6 +563,13 @@ function wireCats(d){
 function canEditCats(){ return !!(reg && reg.can_edit === true); }
 function dateText(d){ return typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) ? dayOf(d + "T12:00:00Z") : ""; }
 
+/* CTG: what only the cat team reads, a merged record's under it with its code (the server sends neither to residents) */
+function teamNoteHtml(c){
+  var own = typeof c.team_note === "string" ? c.team_note : "", more = Array.isArray(c.merged_notes) ? c.merged_notes.filter(hObj) : [];
+  if (!own && !more.length) return "";
+  return '<h2 class="group">' + esc(jcT("ca_team_note")) + '</h2><div class="jcstack" id="caTeam">' + (own ? '<p class="desc" dir="auto">' + esc(own) + '</p>' : '') +
+    more.map(function(m){ return '<div><div class="help">' + esc(m.code) + '</div><p class="desc" dir="auto">' + esc(m.note) + '</p></div>'; }).join("") + '</div>';
+}
 function catView(){
   var programme = !!reg, d = programme ? reg : pubCats, c = catFind(d, catId);
   if (!c) return show("home");
@@ -570,6 +577,15 @@ function catView(){
   var photos = strs(c.photos), off = busy ? ' disabled' : '';
   var st = programme && c.station_id ? stationsOf(prog).filter(function(s){ return s.id === c.station_id; })[0] : null;
   var hist = programme && Array.isArray(c.status_log) ? c.status_log.filter(hObj) : [];
+  var tnvr = programme && Array.isArray(c.tnvr_log) ? c.tnvr_log.filter(hObj) : [];
+  /* dated lines, newest first; a merged record's carry its code. TNVR: no "at" = from before the history was kept */
+  var histHtml = function(id, key, list, words){
+    return list.length ? '<h2 class="group">' + esc(jcT(key)) + '</h2><ul class="care" id="' + id + '">' + list.map(function(x){
+      var w = words(x), d = dateText(x.on) || (x.at ? dayOf(x.at) : ""), note = join([w[1], x.code && x.code !== c.code ? x.code : ""]);
+      return '<li><span class="nm">' + esc(w[0]) + '</span>' + (d ? '<span class="st">\u2068' + esc(d) + '\u2069</span>' : '') +
+        (note ? '<span class="note" dir="auto">' + esc(note) + '</span>' : '') + '</li>';
+    }).join("") + '</ul>' : '';
+  };
   var also = programme && Array.isArray(c.merged_from) ? c.merged_from.filter(hObj) : [];
   var join = function(a){ return a.filter(Boolean).join("\u00a0· "); };   /* a wrap never starts a line with the dot */
   var str = function(v){ return typeof v === "string" ? v : ""; };
@@ -620,16 +636,14 @@ function catView(){
     /* the first group has no heading: it would repeat the About tab's name (D1) */
     body += (str(c.story) ? '<p class="desc" dir="auto" id="caStory">' + esc(c.story) + '</p>' : '') +
       (about.length ? jcFactsHtml(about, "caFacts") : '') +
+      teamNoteHtml(c) +
       (health.length || vacc ? '<h2 class="group">' + esc(jcT("ca_g_health")) + '</h2>' + (health.length ? jcFactsHtml(health, "caHealth") : '') + vacc +
         (alsoDue.length ? '<p class="help" id="caAlsoDueH">' + esc(jcT("ca_vd_also")) + '</p><div class="row" id="caAlsoDue">' + catLinks(alsoDue) + '</div>' : '') +
         (!programme && c.vaccinated === true ? '<p class="help" id="caVaccHelp">' + esc(jcT("ca_vt_doctor")) + '</p>' : '') : '') +
       vetInvoicesHtml(c) +
       (where.length ? '<h2 class="group">' + esc(jcT("ca_g_where")) + '</h2>' + jcFactsHtml(where, "caWhere") : '') +
-      (hist.length ? '<h2 class="group">' + esc(jcT("ca_history")) + '</h2><ul class="care" id="caHist">' + hist.map(function(x){
-        var d = dateText(x.on) || dayOf(x.at), note = join([str(x.source), x.code && x.code !== c.code ? x.code : ""]);
-        return '<li><span class="nm">' + esc(lab("ca_st_", CA_STATUS, x.status)) + '</span>' + (d ? '<span class="st">⁦' + esc(d) + '⁩</span>' : '') +
-          (note ? '<span class="note" dir="auto">' + esc(note) + '</span>' : '') + '</li>';
-      }).join("") + '</ul>' : '');
+      histHtml("caHist", "ca_history", hist, function(x){ return [lab("ca_st_", CA_STATUS, x.status), str(x.source)]; }) +
+      histHtml("caTnvrHist", "ca_tnvr_history", tnvr, function(x){ return [lab("ca_tnvr_", CA_TNVR, x.tnvr), str(x.place)]; });   /* CTG */
   } else body += catLogHtml(c);                                                                     /* CC-4 */
   el("view").innerHTML = h + (tabs.length > 1 ? '<div ' + jcTabPanel("caPg_", catTab, "caPage") + '>' + body + '</div>'
     : '<div id="caPage" class="jcstack">' + body + '</div>');
@@ -686,7 +700,7 @@ function dateHtml(id, key, off){
   return '<label>' + esc(jcT(key)) + '<input type="date" id="' + id + '" min="2000-01-01" max="' + today + '"' + off + '></label>';
 }
 var CA_IDS = { name: "caCName", old_id: "caCOld", coat: "caCCoat", story: "caCStory", status_source: "caCStSrc",
-               sterilised_source: "caCSterSrc", chip_number: "caCChipNo", tnvr_place: "caCTPlace", status_on: "caCStOn", tnvr_on: "caCTOn" };
+               sterilised_source: "caCSterSrc", chip_number: "caCChipNo", tnvr_place: "caCTPlace", team_note: "caCTeam", status_on: "caCStOn", tnvr_on: "caCTOn" };
 function edStationOpts(f){
   var list = prog ? stationsOf(prog).filter(function(s){ return (s.archived !== true || s.id === f.station_id) && (!f.area_id || s.area_id === f.area_id); }) : [];
   return '<option value="">' + esc(jcT("ca_none_opt")) + '</option>' + list.map(function(s){
@@ -722,6 +736,7 @@ function catEditView(){
     pillsHtml("caCSex", "ca_f_sex", "sex", "ca_sex_", CA_SEX, f.sex, off) +
     pillsHtml("caCLife", "ca_f_life", "life_stage", "ca_life_", CA_LIFE, f.life_stage, off) +
     txtHtml("caCStory", "ca_f_story", f.story, 1000, off, true) + '<p class="help">' + esc(jcT("ca_story_help")) + ' ' + esc(jcT("ca_text_hint")) + '</p>' +
+    txtHtml("caCTeam", "ca_team_note", f.team_note, 500, off, true) + '<p class="help" id="caCTeamHelp">' + esc(jcT("ca_team_note_help")) + ' ' + esc(jcT("ca_text_hint")) + '</p>' +   /* CTG */
     /* UI review #6: the editor's groups carry the cat page's headings (Where · Health · Status and record) */
     '<h2 class="group" id="caCWhereH">' + esc(jcT("ca_g_where")) + '</h2><fieldset id="caCWhere" aria-labelledby="caCWhereH">' +
       '<label>' + esc(jcT("ca_f_area")) + '<select id="caCArea"' + off + '><option value="">' + esc(jcT("ca_none_opt")) + '</option>' +
