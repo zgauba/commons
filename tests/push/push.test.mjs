@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { readdirSync, readFileSync } from "node:fs";
-import { webcrypto } from "node:crypto";
+import { createHmac, webcrypto } from "node:crypto";
 import * as lib from "@block65/webcrypto-web-push";
 import * as push from "../../supabase/commons/functions/jc-push-send/push.ts";
 
@@ -319,7 +319,132 @@ test("every kind to an iPhone carries its own link, and is still readable by sw.
       icon: "https://commons.ae/assets/app-icons/icon-192.png", lang, dir } });
     for (const other of ["https://fcm.googleapis.com/fcm/send/abc", "https://updates.push.services.mozilla.com/wpush/v2/abc"])
       assert.deepEqual(push.wirePayload(items, dev(other, lang)), plain);
+    // NTK row 2: the same, plus one mark in both links; the mark's kind is the queue's own name
+    const url2 = url + (url.includes("?") ? "&" : "?") + "jcn=" + NTK_MARK, marked = { ...plain, url: url2 };
+    assert.deepEqual(push.wirePayload(items, dev("https://fcm.googleapis.com/fcm/send/abc", lang), NTK_MARK), marked);
+    const apple = push.wirePayload(items, dev("https://web.push.apple.com/abc", lang));
+    assert.deepEqual(push.wirePayload(items, dev("https://web.push.apple.com/abc", lang), NTK_MARK),
+      { ...apple, url: url2, notification: { ...apple.notification, navigate: "https://commons.ae" + url2 } });
+    assert.equal(ntkMark(url2).kind, "pet_missing");
   }
+});
+
+// ---------- NTK rows 1 to 3: the mark that lets an opening be counted ----------
+// Row 3: the same example is in the SQL tests (s101), so what the sender makes is what the database accepts
+const NTK_KEY = "ntk-example-key";
+const NTK_MARK = "20270105-pet_missing-000102030405060708090a0b0c0d0e0f-11171f745be3999a990fd508e1d0b6041f71816c0858b7125874260e65444dde";
+function ntkMark(url) {   // checks the shape and, with node:crypto instead of Web Crypto, the signature
+  const [, text, day, kind, random, signature] = /[?&]jcn=((\d{8})-([a-z_]+)-([0-9a-f]{32}))-([0-9a-f]{64})$/.exec(url) ?? assert.fail("no mark in " + url);
+  assert.equal(signature, createHmac("sha256", NTK_KEY).update(text).digest("hex"));
+  return { day, kind, random };
+}
+const ntkPet = (id) => ({ id, kind: "pet_missing", ref: UUID, n: 1, title_en: "Luna", species: "cat" });
+const NTK_TODAY = "/pets/?pet=" + UUID;
+// people: a list of item lists. Everyone has an iPhone (Arabic) and an Android phone (English). got: endpoint → what each received
+async function ntkRun(people, open_key, answer = () => 201) {
+  const vapid = await vapidPair(), dev = await devicePair(), got = {};
+  const device = (n, host, lang) => ({ id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`, endpoint: `https://${host}/${n >> 1}`, p256dh: dev.p256dh, auth: dev.auth, lang });
+  const db = fakeDb({
+    jc_cron_nonce_use: { data: true, error: null },
+    jc_push_vapid: { data: { public_key: vapid.publicKey, private_key: vapid.privateKey, ...(open_key === undefined ? {} : { open_key }) }, error: null },
+    jc_push_claim: { data: people.map((items, i) => ({ items, devices: [device(2 * i, "web.push.apple.com", "ar"), device(2 * i + 1, "fcm.googleapis.com", "en")] })), error: null },
+    jc_push_done: { data: {}, error: null },
+  });
+  const res = await push.handle(cronReq(), { db, lib, now: () => Date.parse("2027-01-05T22:30:00Z"), fetch: async (url, init) => {   // already the 6th in Dubai
+    (got[url] ??= []).push(JSON.parse((await decrypt(new Uint8Array(init.body), dev)).text));
+    return new Response(null, { status: answer(url) });
+  } });
+  const calls = db.calls.map((c) => c.fn), report = db.calls.at(-1).args.p_results;
+  return { got, calls, report, status: res.status, said: JSON.stringify(report) + await res.text() };
+}
+const ntkApple = (r, i) => r.got["https://web.push.apple.com/" + i], ntkAndroid = (r, i) => r.got["https://fcm.googleapis.com/" + i];
+const ntkPlain = ({ url, notification, ...rest }) => [url, notification?.navigate, rest, { ...notification, navigate: null }];
+
+test("NTK row 3: the fixed example; its kind is the item's own, or 'updates' for several", async () => {
+  const key = await push.markKey(NTK_KEY), bytes = Uint8Array.from({ length: 16 }, (_, i) => i), at = Date.parse("2027-01-05T10:00:00Z");
+  assert.equal(await push.openMark(key, [ntkPet(1)], at, bytes), NTK_MARK);
+  const several = await push.openMark(key, [ntkPet(1), ntkPet(2)], at, bytes);
+  assert.equal(ntkMark("?jcn=" + several).kind, "updates");
+  assert.ok((await push.openMark(key, [{ ...ntkPet(1), kind: "booking_cancelled" }], at)).length <= 124);
+});
+
+test("NTK row 2: handler: one mark per person and message, the same on both phones, never the same for two; same database calls", async () => {
+  const people = Array.from({ length: 25 }, (_, i) => [ntkPet(i + 1)]);
+  people.push([ntkPet(101), { id: 102, kind: "parcel", ref: UUID, n: 1 }, { ...digestItem({ what: "run" }), id: 103 }]);   // 5a: two messages
+  const before = await ntkRun(people), r = await ntkRun(people, NTK_KEY), randoms = new Set();
+  assert.deepEqual(r.calls, ["jc_cron_nonce_use", "jc_push_vapid", "jc_push_claim", "jc_push_done"]);
+  assert.deepEqual(r.calls, before.calls);
+  assert.deepEqual([r.status, r.report.error, r.report.rows.length], [200, null, 28]);
+  for (let i = 0; i < 26; i++) {
+    const byTag = (list) => list.toSorted((a, b) => (a.tag < b.tag ? -1 : 1));
+    const [apple, android, apple0, android0] = [ntkApple(r, i), ntkAndroid(r, i), ntkApple(before, i), ntkAndroid(before, i)].map(byTag);
+    assert.deepEqual(apple.map((p) => ntkMark(p.url).kind), i < 25 ? ["pet_missing"] : ["digest_alarm", "updates"]);
+    for (const [n, p] of apple.entries()) {
+      const mark = p.url.slice(p.url.indexOf("jcn=")), m = ntkMark(p.url);
+      assert.equal(m.day, "20270105", "the day in UTC");
+      randoms.add(m.random);
+      for (const [now, was] of [[p, apple0[n]], [android[n], android0[n]]]) {
+        const [url, navigate, rest, inner] = ntkPlain(now), [url0, navigate0, rest0, inner0] = ntkPlain(was);
+        assert.equal(url, url0 + "&" + mark, "the same mark on both phones");
+        assert.equal(navigate, navigate0 && navigate0 + "&" + mark);
+        assert.deepEqual([rest, inner], [rest0, inner0], "title, text and tag as today");
+        assert.ok(!JSON.stringify(now).includes("mutable"));
+      }
+      assert.ok(p.notification.navigate.endsWith(mark));
+    }
+  }
+  assert.equal(randoms.size, 27, "no two messages share a mark");
+});
+
+test("NTK row 1: handler: without a key, every link is today's, nothing is logged", async () => {
+  for (const key of [undefined, null, ""]) {
+    const r = await ntkRun([[ntkPet(1)]], key);
+    assert.deepEqual([r.status, r.report.error, r.calls.length], [200, null, 4]);
+    assert.equal(ntkAndroid(r, 0)[0].url, NTK_TODAY);
+    assert.deepEqual([ntkApple(r, 0)[0].url, ntkApple(r, 0)[0].notification.navigate], [NTK_TODAY, "https://commons.ae" + NTK_TODAY]);
+  }
+});
+
+test("NTK row 1: handler: when signing fails, everything goes out with today's link; the log says so after a sending error, never the key or a mark", async (t) => {
+  const subtleNow = globalThis.crypto.subtle, people = [[ntkPet(1)], [ntkPet(2)], [ntkPet(3)]];
+  // the mark's own calls only, told by what they are given: the library uses HMAC too
+  const failing = (method, arg, times = Infinity) => {
+    const real = subtleNow[method].bind(subtleNow);
+    return t.mock.method(subtleNow, method, (...a) => {
+      if (ArrayBuffer.isView(a[arg]) && /^(ntk-example-key$|20270105-)/.test(new TextDecoder().decode(a[arg])) && times-- > 0) throw new DOMException(`${NTK_KEY} ${NTK_MARK}`, "OperationError");
+      return real(...a);
+    });
+  };
+  const links = (r) => [0, 1, 2].flatMap((i) => [ntkApple(r, i)[0].url, ntkAndroid(r, i)[0].url]);
+  const quiet = (r) => { for (const secret of [NTK_KEY, "jcn", NTK_MARK.slice(-64)]) assert.ok(!r.said.includes(secret), r.said); };
+  for (const [method, arg] of [["importKey", 1], ["sign", 2]]) {
+    const broken = failing(method, arg);
+    const r = await ntkRun(people, NTK_KEY);
+    assert.deepEqual(links(r), Array(6).fill(NTK_TODAY), method);
+    assert.deepEqual(r.report.rows.map((x) => x.outcome), ["sent", "sent", "sent"]);
+    assert.deepEqual([r.report.error, r.calls.length], ["mark: OperationError", 4]);
+    quiet(r);
+    const both = await ntkRun(people, NTK_KEY, (url) => (url.includes("fcm") ? 500 : 201));
+    assert.equal(both.report.error, "http 500; mark: OperationError");
+    quiet(both);
+    broken.mock.restore();
+  }
+  // one person's mark fails: only theirs is missing
+  const once = failing("sign", 2, 1);
+  const r = await ntkRun(people, NTK_KEY);
+  once.mock.restore();
+  assert.equal(links(r).filter((u) => u === NTK_TODAY).length, 2);
+  assert.equal(r.report.error, "mark: OperationError");
+  quiet(r);
+});
+
+test("NTK: the longest text there is, with a mark, still fits one push", async () => {
+  const dev = { ...await devicePair(), id: "x", endpoint: "https://web.push.apple.com/abc", lang: "ar" };
+  const item = { id: 1, kind: "booking_cancelled", ref: UUID, n: 1, title_en: "\u{1f383}".repeat(100), at: "2026-01-17T17:00" };
+  const mark = await push.openMark(await push.markKey(NTK_KEY), [item], Date.parse("2027-01-05T10:00:00Z"));
+  const payload = push.wirePayload([item], dev, mark), req = await push.buildRequest(lib, dev, payload, await vapidPair());
+  assert.ok(req.body.length <= 4096, String(req.body.length));
+  assert.deepEqual(JSON.parse((await decrypt(req.body, dev)).text), payload);
 });
 
 // ---------- PN row 4: the parcel alert ----------
