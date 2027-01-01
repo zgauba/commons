@@ -232,7 +232,15 @@ test("row 9: every link opens a page that exists, the one the phone notification
       assert.deepEqual(read, ["lang", ...(how === "daily" ? ["weekly"] : []), "stop"].map((what) => [CODE, what, lang, how]));
     }
   }
-  assert.ok(readFileSync(new URL("commons/home/home.js", ROOT), "utf8").includes("^#(bar|notifications|"));       // Choose What's In It
+  // Choose What's In It: the app's own reading of an address (home.js) knows the one in the email
+  const SCREEN = new RegExp(/function appHash\(h\)\{ var m = \/(.+?)\/\.exec/.exec(readFileSync(new URL("commons/home/home.js", ROOT), "utf8"))[1]);
+  for (const lang of ["en", "ar"]) for (const how of ["daily", "weekly"]) {
+    const x = d.build({ ...READERS.A, lang, how, day: how === "weekly" ? 1 : null });
+    for (const part of [x.html, x.text]) {
+      const at = part.join("").replaceAll("&#38;", "&").match(/https:\/\/commons\.ae\/home[^\s"<#]*#[^\s"<]*/g).map((u) => SCREEN.exec(new URL(u).hash)?.[1] ?? u);
+      assert.deepEqual(at, ["digest"]);
+    }
+  }
 });
 
 test("MCO-c: every link names the reader's own community, once, and is otherwise the link it was", () => {
