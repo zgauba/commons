@@ -1,4 +1,4 @@
-/* DIG-c1 (docs/plans/DIG-c1-contract.md): My Home → App → Notifications → Email Digest, and DIG-c2: its box in sign-up's last
+/* DIG-c1 (docs/plans/DIG-c1-contract.md): My Home → App → Email Digest, and DIG-c2: its box in sign-up's last
    step, Stay in the loop (digLoopHtml): the same state, calls and sentences. Loaded before home.js and uses its
    helpers (me, cfg, on, appGo). The server decides everything (jc_digest_get): whether the digest exists here, which sections
    this person may have, the state (off, waiting for the code, on, or paused: bounced, reported, address).
@@ -13,7 +13,7 @@ var dig = { st: null, loading: null, busy: false, draft: null, ask: null, turn: 
 function digShown(){ var s = dig.st; return !!(s && (s.available === true || (s.state && s.state !== "off"))); }
 function digScreen(){ return current === "myhome" && mhTab === "app" ? appScreen : null; }
 function digOpen(){ return digScreen() === "digest" || current === "loop"; }
-/* read on each opening of Notifications or this screen, so a code asked for earlier is still being waited for */
+/* read on each opening of the App list or this screen, so a code asked for earlier is still being waited for */
 function digLoad(text){
   if (dig.loading === dig.turn || dig.busy) return;   /* one read at a time; one that began before an action doesn't count */
   var turn = dig.turn;
@@ -23,17 +23,17 @@ function digLoad(text){
     if (dig.busy || turn !== dig.turn) return;
     if (st) dig.ask = null;
     dig.st = st || dig.st || {};
-    if (digScreen() === "digest" && !digShown()) return appGo("notifications");   /* no digest here: as an unknown link */
+    if (digScreen() === "digest" && !digShown()) return appGo(null);   /* no digest here: as an unknown link */
     digPaint(false, text); digLook();
   });
 }
-/* the row under the notification groups; nothing at all while the digest is off for the community */
+/* its row in the App list, right after Notifications (Zeeshan 2027-01-01); none while the digest is off for the community */
 function digRowPaint(){
-  var at = el("digRow");
-  if (!at) return;
-  if (!digShown()) { at.innerHTML = ""; return; }
-  if (el("appDigest")) return;
-  at.innerHTML = '<ul class="setrows">' + jcSetRowHtml("appDigest", jcT("dig_title"), jcT("dig_row_d")) + '</ul>';
+  var push = el("appPush"), row = el("appDigest");
+  if (!push) return;
+  if (!digShown()) { if (row) row.closest("li").remove(); return; }
+  if (row) return;
+  push.closest("li").insertAdjacentHTML("afterend", jcSetRowHtml("appDigest", jcT("dig_title"), jcT("dig_row_d")));
   on("appDigest", function(){ appGo("digest"); });
 }
 /* what is chosen now: the draft while Off, else what the server holds */

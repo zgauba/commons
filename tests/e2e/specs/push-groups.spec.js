@@ -338,3 +338,12 @@ test("Arabic: heading, count and switch words in Arabic; rows mirror; nothing ov
   await expect(page.locator("#pushKinds .pushmod")).toHaveText(["Events", "Your Home"]);
   if (process.env.SHOT_DIR) await page.locator("#pushSec").screenshot({ path: process.env.SHOT_DIR + "/notifications-en.png" });
 });
+
+test("CVP: a coordinator who is now a volunteer: a stored coordinator kind is dropped from the save, so it isn't refused", async ({ page }) => {
+  const me = Object.assign({}, MEMBER, { admin_scopes: ["cats_vol"] });
+  const { calls } = await setup(page, { kinds: ["event_open", "cat_report", "cat_problem"], me });
+  await expect(page.locator('#pushKinds button[data-kind="event_open"]')).toBeVisible();
+  await page.locator('#pushKinds button[data-kind="event_open"]').click();
+  await expect(page.locator("#pushMsg")).toHaveText("Saved.");
+  expect(saves(calls)).toEqual([["cat_report"]]);
+});

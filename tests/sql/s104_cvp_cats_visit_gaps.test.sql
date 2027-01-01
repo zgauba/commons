@@ -1,5 +1,5 @@
 -- s104 — CVP: a flagged problem reaches the Cats coordinators, and a vet visit updates the cat (contract docs/plans/CVP-contract.md).
---   row 1 C01–C06 · row 2 C07–C10 · row 3 C11–C16 · row 6 C17–C19 · row 7 C20–C27 · row 9 C30–C40
+--   row 1 C01–C06 · row 2 C07–C10 · row 3 C11–C16 · row 6 C17–C19 · row 7 C20–C27 · row 9 C30–C43
 -- Migration: 20270107100000_cvp_cats_visit_gaps.sql. Own communities (testville104*), never a real community.
 -- Row 6 for people who chose BEFORE the migration: probes/cvp_prefs_before.sql + _after.sql.
 -- now() never moves inside the transaction: testville104 sits at 09:xx local, testville104q at 23:xx (quiet hours).
@@ -61,7 +61,7 @@ begin
     $b$ select concat_ws('/', sterilised, coalesce(sterilised_source, '-'), chip, coalesce(chip_number, '-'), ear_tip, tnvr, status) from jc_cats where id = p $b$$f$;
   execute $f$create function pg_temp.s104_fresh(p uuid) returns void language sql as
     $b$ delete from jc_cat_vet_visits where community_id = 'testville104'; delete from jc_rate where user_id::text like '%-0000000104__';
-        update jc_cats set sterilised = 'unknown', sterilised_source = null, chip_number = null, chip = 'unscanned' where community_id = 'testville104' and (p is null or id = p) $b$$f$;
+        update jc_cats set sterilised = 'unknown', sterilised_source = null, chip_number = null, chip = 'unscanned', ear_tip = 'unclear', tnvr = 'none' where community_id = 'testville104' and (p is null or id = p) $b$$f$;
   execute 'grant execute on function pg_temp.s104_as(uuid), pg_temp.s104_err(text) to authenticated';
 
   h := extract(hour from now() at time zone 'UTC')::int;
@@ -108,7 +108,9 @@ begin
   msg := coalesce(pg_temp.s104_visit(vo, st, '{"food": true, "note": "All fine"}'), pg_temp.s104_visit(vo, st, '{"problem": null}'), pg_temp.s104_visit(vo, st, '{"problem": "   "}'));
   if msg is not null or pg_temp.s104_who() <> '{}' or (select count(*) from jc_cat_visits where community_id = 'testville104') <> 3 then raise exception 'FAIL C05 no problem, no notification: % %', msg, pg_temp.s104_who(); end if;
   perform pg_temp.s104_clear();
-  if exists (select 1 from jc_push_queue where community_id = 'testville104b') then raise exception 'FAIL C06 another community'; end if;
+  msg := pg_temp.s104_visit(vo, st, prob);
+  if msg is not null or exists (select 1 from jc_push_queue where community_id = 'testville104b' or user_id = xb) or not exists (select 1 from jc_push_queue where user_id = co) then raise exception 'FAIL C06 another community: %', msg; end if;
+  perform pg_temp.s104_clear();
   k := k + 6;
 
   -- ---------- row 2: repeats, nights ----------
@@ -238,7 +240,24 @@ begin
   if has_function_privilege('authenticated', 'jc_private.cat_vet_apply(uuid)', 'execute') or has_function_privilege('authenticated', 'jc_private.cat_vet_undo(uuid)', 'execute')
      or has_function_privilege('service_role', 'jc_private.cat_vet_apply(uuid)', 'execute') or has_function_privilege('anon', 'public.jc_cat_vet_add(jsonb)', 'execute')
      or has_function_privilege('anon', 'public.jc_cat_log_hide(text, uuid, boolean)', 'execute') then raise exception 'FAIL C40 who may call them'; end if;
-  k := k + 10;
+  -- the other visit's own "before" is newer, so it is kept
+  perform pg_temp.s104_fresh(null);
+  a := pg_temp.s104_vet(co, array[k1], '{sterilisation}', 'Jubail Vet');
+  msg := pg_temp.s104_do(c2, format('select jc_cat_save(%L, ''{"sterilised": "no"}'')', k1));
+  b := pg_temp.s104_vet(co, array[k1], '{sterilisation}', 'Jubail Vet');
+  msg := coalesce(msg, pg_temp.s104_hide(co, a, true));
+  if msg is not null or pg_temp.s104_cat(k1) not like 'yes/Jubail Vet/%' then raise exception 'FAIL C41 the later visit still says so: % %', msg, pg_temp.s104_cat(k1); end if;
+  msg := pg_temp.s104_hide(co, b, true);
+  if msg is not null or pg_temp.s104_cat(k1) not like 'no/%' then raise exception 'FAIL C42 back to the coordinator''s "no", not to the start: % %', msg, pg_temp.s104_cat(k1); end if;
+  -- a visit on a record since merged into this one says the same: the cat stays as it is
+  perform pg_temp.s104_fresh(null); update jc_cats set sterilised = 'unknown', sterilised_source = null, chip = 'unscanned', chip_number = null where id = k3;
+  c := pg_temp.s104_vet(co, array[k3], '{sterilisation,microchip}', 'City Vet');
+  msg := pg_temp.s104_do(co, format('select jc_cat_merge(%L, %L)', k3, k1));
+  a := pg_temp.s104_vet(co, array[k1], '{sterilisation,microchip}', 'Jubail Vet');
+  msg := coalesce(msg, pg_temp.s104_hide(co, a, true));
+  if msg is not null or (select merged_into from jc_cats where id = k3) is distinct from k1 or pg_temp.s104_cat(k1) not like 'yes/%/chipped/%' then
+    raise exception 'FAIL C43 a merged record''s visit counts: % %', msg, pg_temp.s104_cat(k1); end if;
+  k := k + 13;
 
   perform pg_temp.s104_clear(); delete from jc_cat_vet_visits where community_id = 'testville104';
   perform set_config('jc_test.checks', (coalesce(nullif(current_setting('jc_test.checks', true), ''), '0')::int + k)::text, true);

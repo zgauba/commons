@@ -1761,7 +1761,7 @@ test("CC-5: a coordinator logs a vet visit — cats, what was done, vaccine, lin
   await expect(page.locator("#caVtSets")).toHaveText("");
   await page.locator('[data-vtdone="sterilisation"]').check();
   await page.locator('[data-vtdone="vaccination"]').check();
-  await expect(page.locator("#caVtSets")).toHaveText("Saving also marks the chosen cats as sterilised, with the clinic as the source.");   // CVP
+  await expect(page.locator("#caVtSets")).toHaveText("Saving also marks any chosen cat not yet recorded as sterilised, with the clinic (if named) as the source.");   // CVP
   await expect(page.locator("#caVtVacBox")).toBeVisible();
   await expect(page.locator('[data-vtdone="vaccination"][data-keep="1"]')).toBeChecked();   // same node: nothing redrew
   await page.locator("#caVtSave").click();
@@ -1786,12 +1786,12 @@ test("CC-5: a coordinator logs a vet visit — cats, what was done, vaccine, lin
 });
 
 for (const lang of ["en", "ar"]) test(`CVP: a vet visit says what it changes on the cat, and the cat's page shows it at once (${lang})`, async ({ page }) => {
-  const T = { en: ["Saving also marks the chosen cats as chipped. Add each number on the cat's page.",
-      "Saving also marks the chosen cats as sterilised, with the clinic as the source, and as chipped. Add each chip number on the cat's page.",
+  const T = { en: ["Saving also marks any chosen cat not yet recorded as chipped. Add each number on the cat's page.",
+      "Saving also marks any chosen cat not yet recorded as sterilised, with the clinic (if named) as the source, or as chipped. Add each chip number on the cat's page.",
       "Vet visit saved, and the cats' records match it. Also check ear tip, TNVR stage and status.", "Vet visit saved.", "Not Confirmed", /Sterilised.*Jubail Vet/, "Chipped"],
-    ar: ["عند الحفظ تُسجَّل القطط المختارة أيضاً على أن لها شريحة. أضف كل رقم في صفحة القطة.",
-      "عند الحفظ تُسجَّل القطط المختارة أيضاً على أنها معقّمة، وتُذكر العيادة مصدراً، وأن لها شريحة. أضف رقم كل شريحة في صفحة القطة.",
-      "حُفظت الزيارة البيطرية، وسجلات القطط مطابقة لها. راجع أيضاً قص طرف الأذن ومرحلة TNVR والحالة.", "حُفظت الزيارة البيطرية.", "غير مؤكد", /معقّمة.*Jubail Vet/, "لديها شريحة"] }[lang];
+    ar: ["عند الحفظ تُسجَّل أيضاً كل قطة مختارة لم تُسجَّل شريحتها بعد على أن لديها شريحة. أضف كل رقم في صفحة القطة.",
+      "عند الحفظ تُسجَّل أيضاً كل قطة مختارة لم يُسجَّل تعقيمها أو شريحتها بعد على أنها معقّمة، وتُذكر العيادة مصدراً إن كتبتها، وأن لديها شريحة. أضف رقم كل شريحة في صفحة القطة.",
+      "حُفظت الزيارة البيطرية، وسجلات القطط مطابقة لها. راجع أيضاً قص طرف الأذن ومرحلة الإمساك والتعقيم والإعادة والحالة.", "حُفظت الزيارة البيطرية.", "غير مؤكد", /معقّمة.*Jubail Vet/, "لديها شريحة"] }[lang];
   if (lang === "ar") await page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
   const sink = { activity: [] }, rpc = vetBackend(["cats"], sink);
   let sets = false;
@@ -1816,6 +1816,11 @@ for (const lang of ["en", "ar"]) test(`CVP: a vet visit says what it changes on 
   await expect(line).toHaveText(T[0]);
   await box("sterilisation").check();
   await expect(line).toHaveText(T[1]);
+  await box("sterilisation").uncheck();
+  await expect(line).toHaveText(T[0]);
+  await box("microchip").uncheck();
+  await expect(line).toHaveText("");
+  await box("microchip").check(); await box("sterilisation").check();
   await page.locator("#caVtClinic").fill("Jubail Vet");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + `/cvp-vet-${lang}.png`, fullPage: true });
   await page.locator("#caVtSave").click();

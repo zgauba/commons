@@ -111,12 +111,17 @@ function jcPushOrg(m, me){
   var sc = (me && me.admin_scopes) || [];
   return sc.indexOf("community") >= 0 || (m.roles || [m.key]).some(function(r){ return sc.indexOf(r) >= 0; });
 }
+/* may they choose this kind? One rule for what is shown and for what a save may send: the server refuses a whole save
+   that holds an organizer kind they can't have (x = the kind's line in its module m) */
+function jcPushMay(m, x, me){
+  var sc = (me && me.admin_scopes) || [];
+  return !x.org || (jcPushOrg(m, me) && (!x.role || sc.indexOf(x.role) >= 0 || sc.indexOf("community") >= 0));
+}
 /* the groups this person may see, by name: a module that is on for the community, with the kinds they may choose */
 function jcPushGroups(cfg, me){
   return JC_PUSH_MODULES.filter(function(m){ return m.title || jcModuleOn(cfg, m.key); }).map(function(m){
-    var org = jcPushOrg(m, me), sc = (me && me.admin_scopes) || [];
     return { key: m.key, name: m.title ? jcT(m.title) : jcModName(m.key), icon: m.icon, kinds: m.kinds.filter(function(x){
-      return (!x.org || org) && (!x.role || sc.indexOf(x.role) >= 0 || sc.indexOf("community") >= 0) && (!x.needs || x.needs.some(function(n){ return jcModuleOn(cfg, n); })); }).map(function(x){ return x.k; }) };
+      return jcPushMay(m, x, me) && (!x.needs || x.needs.some(function(n){ return jcModuleOn(cfg, n); })); }).map(function(x){ return x.k; }) };
   }).filter(function(g){ return g.kinds.length; });
 }
 function jcPushKindList(cfg, me){ return [].concat.apply([], jcPushGroups(cfg, me).map(function(g){ return g.kinds; })); }

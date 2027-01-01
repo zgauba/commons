@@ -1,4 +1,4 @@
-// DIG-c1 (docs/plans/DIG-c1-contract.md): My Home → App → Notifications → Email Digest.
+// DIG-c1 (docs/plans/DIG-c1-contract.md): My Home → App → Email Digest.
 const path = require("path");
 const fs = require("fs");
 const { execFileSync } = require("child_process");
@@ -25,33 +25,38 @@ const plain = (s) => s.replace(/[\u2066-\u2069]/g, "");
 const says = async (loc, text) => expect.poll(async () => plain(await loc.textContent())).toBe(text);
 const WAITING = { state: "waiting", how: "weekly", lang: "en", code: { state: "sent" } };
 
-test("row 1: no digest here: no row, and its address opens Notifications; the row opens the screen and Back returns to it", async ({ page }) => {
-  let b = await open(page, { available: false }, { at: "#notifications" });
+test("row 1: no digest here: no row, and its address opens the App list; the row, right after Notifications, opens the screen and Back returns to it", async ({ page }) => {
+  let b = await open(page, { available: false }, { at: "" });
   await expect.poll(() => b.named("get").length).toBe(1);
-  await expect(page.locator("#pushSec")).toBeVisible();
+  await expect(page.locator("#appPush")).toBeVisible();
   await expect(page.locator("#appDigest")).toHaveCount(0);
   await page.evaluate(() => { location.hash = "#digest"; });
-  await expect(h1(page)).toHaveText("Notifications");
-  await expect(page).toHaveURL(/#notifications$/);
+  await expect(page.locator("#appRows")).toBeVisible();
+  await expect(page).toHaveURL(/tab=app$/);
+  await expect(page.locator("#appDigest")).toHaveCount(0);
   b.st.available = true;
   await page.reload();
+  await expect(page.locator("#appRows li:has(#appPush) + li #appDigest")).toBeVisible();
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/dig-row-en.png", fullPage: true });
   await page.locator("#appDigest").click();
   await expect(h1(page)).toHaveText("Email Digest");
   await expect(page).toHaveURL(/#digest$/);
   await page.locator("#jcBackBtn").click();
-  await expect(h1(page)).toHaveText("Notifications");
+  await expect(page).toHaveURL(/tab=app$/);
   await expect(page.locator("#appDigest")).toBeFocused();
+  await page.locator("#appPush").click();
+  await expect(h1(page)).toHaveText("Notifications");
+  await expect(page.locator("#appDigest")).toHaveCount(0);
 });
-test("row 1: the settings can't be read: Notifications as today", async ({ page }) => {
+test("row 1: the settings can't be read: the App list without the row", async ({ page }) => {
   let n = 0;
   await open(page, {}, { rpc: { jc_digest_get: () => { n++; return { status: 500, body: { message: "boom" } }; } } });
-  await expect(h1(page)).toHaveText("Notifications");
-  await expect(page.locator("#pushSec")).toBeVisible();
+  await expect(page.locator("#appRows")).toBeVisible();
   await expect.poll(() => n).toBeGreaterThan(1);
   await expect(page.locator("#appDigest")).toHaveCount(0);
 });
 test("row 1: switched off for the community, someone who still has one can turn it off", async ({ page }) => {
-  const b = await open(page, { available: false, state: "on" }, { at: "#notifications" });
+  const b = await open(page, { available: false, state: "on" }, { at: "" });
   await page.locator("#appDigest").click();
   await expect(state(page)).toHaveText("Your community's digest is switched off for now, so nothing comes.");
   await expect(page.locator("#digSec button")).toHaveText(["Turn Off"]);
@@ -330,8 +335,8 @@ for (const lang of ["en", "ar"]) {
     expect(await pressed(page)).toEqual(["dig-how-weekly", "dig-lang-" + lang]);
     expect(await names(page)).toEqual(RESIDENT.map((k) => SENDER[lang][k]));
     expect(await lit(page)).toEqual(RESIDENT);
-    await expect(page.locator("#digLater")).toHaveText(lang === "en" ? "Change it or turn it off any time in My Home → App → Notifications → Email Digest."
-      : "غيّره أو أوقفه في أي وقت من منزلي ← التطبيق ← الإشعارات ← الملخص بالبريد.");
+    await expect(page.locator("#digLater")).toHaveText(lang === "en" ? "Change it or turn it off any time in My Home → App → Email Digest."
+      : "غيّره أو أوقفه في أي وقت من منزلي ← التطبيق ← الملخص بالبريد.");
     for (const k of RESIDENT.slice(1)) await page.locator("#dig-sec-" + k).click();
     await page.locator("#dig-sec-home").click();
     await expect(page.locator("#dig-sec-home")).toHaveAttribute("aria-checked", "true");                 // the last one can't
@@ -352,7 +357,7 @@ test("c2 rows 4 and 6: Marketplace off, wrong code, right code; then it says whe
   await expect(say(page)).toHaveText("We're sending your code. It can take a minute.");
   expect(b.named("save")).toEqual([{ p_how: "weekly", p_lang: "en", p_unticked: ["marketplace"], p_known: RESIDENT }]);
   expect(b.named("ask")).toHaveLength(1);
-  await expect(page.locator("#digLater")).toHaveText("No need to wait here: you can type the code later, in My Home → App → Notifications → Email Digest.");
+  await expect(page.locator("#digLater")).toHaveText("No need to wait here: you can type the code later, in My Home → App → Email Digest.");
   b.st.code = { state: "sent" };
   await expect(say(page)).toHaveText("We've emailed you a code.");
   await page.locator("#digCode").fill("999999");

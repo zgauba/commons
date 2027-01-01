@@ -556,9 +556,9 @@ begin
   if (select kinds from jc_push_prefs where user_id = rs) is distinct from array['event_open'] || cats3 then raise exception 'FAIL P84 made a volunteer: %', (select kinds from jc_push_prefs where user_id = rs); end if;
   update jc_push_prefs set kinds = array['event_open', 'cat_report'] where user_id = rs;       -- two switched off, then made a coordinator
   insert into jc_module_admins (user_id, community_id, scope) values (rs, 'testville84', 'cats');
-  if (select kinds from jc_push_prefs where user_id = rs) is distinct from array['event_open', 'cat_report'] then raise exception 'FAIL P85 a choice made under the old role stays: %', (select kinds from jc_push_prefs where user_id = rs); end if;
+  if (select kinds from jc_push_prefs where user_id = rs) is distinct from array['event_open', 'cat_report', 'cat_problem'] /* only what cats_vol never covered (CVP) */ then raise exception 'FAIL P85 a choice made under the old role stays: %', (select kinds from jc_push_prefs where user_id = rs); end if;
   insert into jc_module_admins (user_id, community_id, scope) values (rs, 'testville84', 'community');
-  if (select kinds from jc_push_prefs where user_id = rs) is distinct from array['event_open', 'event_todo', 'cat_report'] || eight[5:8] || 'admin_full'::text then raise exception 'FAIL P86 made a community admin: %', (select kinds from jc_push_prefs where user_id = rs); end if;
+  if (select kinds from jc_push_prefs where user_id = rs) is distinct from array['event_open', 'event_todo', 'cat_report', 'cat_problem'] || eight[5:8] || 'admin_full'::text then raise exception 'FAIL P86 made a community admin: %', (select kinds from jc_push_prefs where user_id = rs); end if;
   update jc_push_prefs set kinds = '{}' where user_id = hm; update jc_push_prefs set kinds = array['event_open'] where user_id = nd;
   delete from jc_module_admins where user_id = nd;
   insert into jc_module_admins (user_id, community_id, scope) values (hm, 'testville84', 'community'), (nd, 'testville84', 'community'), (jn, 'testville84', 'pets');

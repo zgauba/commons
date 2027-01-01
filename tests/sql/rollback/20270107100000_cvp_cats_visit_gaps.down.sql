@@ -180,6 +180,7 @@ end;
 $function$;
 
 drop function jc_private.cat_vet_undo(uuid);
+drop function jc_private.cat_vet_family(uuid, uuid, text);
 drop function jc_private.cat_vet_apply(uuid);
 alter table public.jc_cat_vet_cats drop column old_sterilised, drop column old_sterilised_source, drop column old_chip;
 delete from public.jc_push_queue where kind = 'cat_problem';
