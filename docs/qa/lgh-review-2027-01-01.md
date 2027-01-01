@@ -25,6 +25,8 @@ Change: the launch texts (`docs/plans/LGH-contract.md`): Privacy Policy 1.2, Ter
 | Two tests in `leg-pages.spec.js` checked the same thing | Low | One loop now, the draft included |
 | "Also if you turn the digest off" could be read as "deleted then" | Low | Fixed in the page and the draft: "This applies even if…". Confirmed in `jc_digest_asks` and `jc_digest_mail_events`, whose clean-up goes by time only |
 
+Second round at `16930778`: APPROVE, 0 critical, 0 high, 0 medium, 0 low, nothing open. Third, the one-line change at `f0fcee1f`: APPROVE, nothing open.
+
 ## Help, item by item
 Line numbers: the English text in `commons/help/`. Arabic is in the same file, same section.
 
@@ -94,3 +96,15 @@ Left as they are: a household's own limit on digest codes (5 a day) on top of th
 | 12 related spec files, Chromium, after the corrections | 538 passed, 1 failed: `hlp-help` NTF-a still held the old wording of who gets Cats notifications. Corrected |
 | `leg-pages`, `hlp-help` after that | 116 passed |
 | `.claude/verify.sh` | green |
+| `leg-pages`, `frm-empty`, `hlp-help` after the code review | all passed |
+| GitHub at `16930778` | Chromium 4 of 4 groups, Safari 5 of 6: The Community's one-line description on the main Help page took two lines in Safari. Shortened: "Homes, places and the Info pages." |
+| `hlp-help`, `hlp-links` after that, Chromium and WebKit | 189 passed |
+| GitHub at `f0fcee1f` | `e2e` 4 of 4 and `e2e-webkit` 6 of 6 groups green, every other check green |
+| Live apply of `20270109100000`, 2027-01-01 | `compare_live.sh` PASS before and after (2578 the same, 0 unexplained); both rows read back, published 2027-01-04, one history row. No advisor run: the migration adds two rows and changes no object |
+
+## Plan conformance
+| Plan row | Plan said | Result | Evidence |
+|---|---|---|---|
+| Legal pages, Help pages, cards | REUSE, text only, one option added | FOLLOWED | the option: `commons/assets/blocks.js:153`, used at `commons/community/community.js:720`. Three lines of the app corrected with their Help sentence: `pin_privacy`, `adm_su_note_help`, `mk_report_who` |
+| Version bump | REUSE the same steps | FOLLOWED | `supabase/commons/migrations/20270109100000_lgh_consent_1_2.sql`, `commons/assets/api.js` `JC_CNS_VERSION`, `tests/sql/s106_lgh_consent_1_2.test.sql`, the rollback file |
+| Screens to match | every page → itself, only words change | FOLLOWED | no CSS in the diff; the card without homes: `tests/e2e/specs/frm-empty.spec.js` |
