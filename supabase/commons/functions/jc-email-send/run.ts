@@ -318,7 +318,11 @@ export async function run(t: Talk, w: Work, did: Done, deps: Deps): Promise<void
   async function emptying(): Promise<boolean> {
     let listsGone = false;                                               // can't be read: the text is cleared all the same, and the run stays open for the lists
     // everybody had left, and the draft is still there: before its list, which Resend may keep as long as a draft uses it. Waited for as long as a Broadcast in doubt
-    try { if (await drafts() || await enough(await state())) listsGone = await drop((await t.all("old lists", "/segments")).filter((x) => typeof x.name === "string" && OURS.test(x.name))); } catch (e) { if (!(e instanceof Stopped)) throw e; }
+    // Drafts are always asked for, but with no list of ours left they aren't waited for: a list of Broadcasts that can't be read would keep the run open, and cost the next morning
+    let left: Row[] | null = null;
+    try { left = (await t.all("old lists", "/segments")).filter((x) => typeof x.name === "string" && OURS.test(x.name)); } catch (e) { if (!(e instanceof Stopped)) throw e; }
+    const clear = await drafts();
+    try { if (left) listsGone = !left.length || ((clear || await enough(await state())) && await drop(left)); } catch (e) { if (!(e instanceof Stopped)) throw e; }
     const empty = async (results: { id: string; result: string }[]) => await t.ask("emptying", "jc_digest_run_emptied", { p_run: run, p_results: results }) as { finished: boolean; left: { id: string; contact: string | null; answered: boolean }[] };
     const seen = new Set<string>();
     let settled: boolean | undefined, now = await empty([]);
