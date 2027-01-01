@@ -187,6 +187,16 @@ function jcTabsHtml(prefix, keys, selected, labelOf, name, panelId){
    a fade marks each edge with more tabs past it (.more-start / .more-end, logical: mirrored in Arabic), and a thin bar
    under the row shows how much there is and where you are (PIN).
    Only the row scrolls, never the page. */
+var JC_BACK_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+      '<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+/* the chosen tab in sight, clear of the 32px fade (code review) */
+function jcTabShow(row){
+  var sel = row.querySelector('[aria-selected="true"]');
+  if (!sel || row.scrollWidth <= row.clientWidth) return;
+  var r = row.getBoundingClientRect(), b = sel.getBoundingClientRect(), pad = 36;
+  if (b.left < r.left + pad) row.scrollLeft -= r.left + pad - b.left;
+  else if (b.right > r.right - pad) row.scrollLeft += b.right - (r.right - pad);
+}
 function jcTabsOverflow(row){
   if (!row || !row.classList.contains("subtabs")) return;
   var ro = window.ResizeObserver ? new ResizeObserver(edges) : null, bar = row.parentNode.querySelector(".tabscroll");
@@ -200,12 +210,7 @@ function jcTabsOverflow(row){
     bar.firstChild.style.width = 100 * row.clientWidth / row.scrollWidth + "%";
     bar.firstChild.style.insetInlineStart = 100 * pos / row.scrollWidth + "%";
   }
-  var sel = row.querySelector('[aria-selected="true"]');
-  if (sel && row.scrollWidth > row.clientWidth) {
-    var r = row.getBoundingClientRect(), b = sel.getBoundingClientRect(), pad = 36;   /* clear of the 32px fade (code review) */
-    if (b.left < r.left + pad) row.scrollLeft -= r.left + pad - b.left;
-    else if (b.right > r.right - pad) row.scrollLeft += b.right - (r.right - pad);
-  }
+  jcTabShow(row);
   edges();
   row.addEventListener("scroll", edges, { passive: true });
   if (ro) { ro.observe(row); for (var i = 0; i < row.children.length; i++) ro.observe(row.children[i]); }   /* wider tabs in the same row: larger text */
@@ -248,8 +253,7 @@ function jcTabsWire(prefix, keys, pick){
    once the heading has scrolled away. The Back here only presses the one in the top bar, so it is for touch and mouse:
    the keyboard and screen readers keep meeting one Back. Help has its own sticky bar and is left alone. */
 function jcPinBack(){
-  return '<button type="button" class="pinback" tabindex="-1" aria-hidden="true" hidden><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
-      '<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+  return '<button type="button" class="pinback" tabindex="-1" aria-hidden="true" hidden>' + JC_BACK_ICON + '</button>';
 }
 /* the top of the tab row's own place in the page, just under the top edge */
 function jcPinTop(){
@@ -268,7 +272,8 @@ function jcPinUpdate(){
   if (row) {
     var stuck = row.getBoundingClientRect().top <= (parseFloat(getComputedStyle(row).top) || 0) + 0.5;
     row.classList.toggle("stuck", stuck);
-    row.querySelector(".pinback").hidden = !(stuck && back);
+    var pb = row.querySelector(".pinback"), hide = !(stuck && back);
+    if (pb.hidden !== hide) { pb.hidden = hide; if (!hide) jcTabShow(row.querySelector(".subtabs")); }   /* Back takes room from the tabs */
   }
   var show = !!h1 && h1.offsetParent !== null && h1.getBoundingClientRect().bottom <= 0;
   if (!show) { if (pin) pin.hidden = true; return; }
@@ -285,28 +290,38 @@ function jcPinUpdate(){
   pin.firstChild.style.width = document.querySelector("main").offsetWidth + "px";
 }
 (function(){
-  var waiting = false;
+  var waiting = false, field = null;   /* field: the one being typed in */
   function soon(){
     if (waiting) return;
     waiting = true;
-    requestAnimationFrame(function(){ waiting = false; jcPinUpdate(); });
+    requestAnimationFrame(function(){
+      waiting = false;
+      if (field && !(field.isConnected && !field.disabled && field.getClientRects().length)) typed();   /* gone with its form: Safari fires no focusout */
+      else jcPinUpdate();
+    });
   }
   window.addEventListener("scroll", soon, { passive: true });
   window.addEventListener("resize", soon);
   if (window.ResizeObserver) new ResizeObserver(soon).observe(document.documentElement);   /* a redraw changes the page's height */
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest(".pinback");
-    if (b && el("jcBackBtn")) el("jcBackBtn").click();
+    if (!b || !el("jcBackBtn")) return;
+    if (el("jcBackBtn").onclick) window.scrollTo(0, 0);   /* the view before is drawn in this page: it opens at its top, as from the Back up there */
+    el("jcBackBtn").click();
   });
   /* a tap on it never takes the focus into something hidden from screen readers */
   document.addEventListener("mousedown", function(e){ if (e.target.closest && e.target.closest(".pinback")) e.preventDefault(); });
   /* typing with the on-screen keyboard open: the little room left is for the field */
   function typing(t){
-    return !!t && !!t.matches && t.matches('textarea, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]):not([type=range])') &&
+    return !!t && !!t.matches && !t.disabled && t.matches('textarea, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]):not([type=range])') &&
       window.matchMedia("(pointer:coarse)").matches;
   }
   /* it comes back just after the tap that left the field: in the middle of it, the row would slide under the finger and take the tap */
-  function typed(){ document.documentElement.classList.toggle("typing", typing(document.activeElement)); jcPinUpdate(); }
+  function typed(){
+    field = typing(document.activeElement) ? document.activeElement : null;
+    document.documentElement.classList.toggle("typing", !!field);
+    jcPinUpdate();
+  }
   document.addEventListener("focusin", function(e){ if (typing(e.target)) typed(); });
   document.addEventListener("focusout", function(){ setTimeout(typed, 250); });
 })();
@@ -371,8 +386,7 @@ function jcBack(target, labelKey){
     b = document.createElement("a");
     b.id = "jcBackBtn";
     b.className = "back";
-    b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
-      '<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    b.innerHTML = JC_BACK_ICON;
     bar.insertBefore(b, bar.firstChild);
   }
   requestAnimationFrame(jcPinUpdate);

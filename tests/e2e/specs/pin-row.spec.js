@@ -68,7 +68,10 @@ for (const lang of ["en", "ar"]) {
       const href = await page.locator("#jcBackBtn").evaluate((a) => (a.getAttribute("href") === "#" ? null : a.href));
       await back.click();
       if (href) await expect(page).toHaveURL(href);
-      else await expect(page.locator("#caTab_cats, #pttab-pets")).toBeVisible();
+      else {
+        await expect(page.locator("#caTab_cats, #pttab-pets")).toBeVisible();
+        expect(await page.evaluate(() => scrollY)).toBe(0);      // the page before opens at its top, as from the Back up there
+      }
     });
   }
 
@@ -96,6 +99,7 @@ for (const lang of ["en", "ar"]) {
       await pin.locator(".pinback").click();
       await expect(page.locator("#jcPin")).toBeHidden();
       await expect(page.locator('.pinrow [role="tab"]').first()).toBeVisible();      // back on the page with tabs
+      expect(await page.evaluate(() => scrollY)).toBe(0);                            // at its top
     });
   }
 
@@ -192,12 +196,35 @@ test("row 6: a tap near the top that ends the typing reaches its button: the row
   await expect(page.locator("#jcPin")).toBeVisible();
 });
 
+test("row 6: a field that is gone with its form doesn't keep the row away", async ({ page }) => {
+  await open(page, named("community-homes"));
+  await scroll(page, 900);
+  // Safari says nothing when a focused field is removed
+  await page.evaluate(() => { window.addEventListener("focusout", (e) => e.stopImmediatePropagation(), true); const i = document.createElement("input"); i.id = "gone"; document.querySelector("#view").append(i); i.focus({ preventScroll: true }); });
+  await expect(page.locator("html")).toHaveClass(/typing/);
+  await page.evaluate(() => document.getElementById("gone").remove());
+  await scroll(page, 800);
+  await expect(page.locator("html")).not.toHaveClass(/typing/);
+  await expect(row(page)).toHaveClass(/stuck/);
+});
+
+test("row 2: the chosen tab stays in sight when Back takes its room", async ({ page }) => {
+  await open(page, named("cats-chip"), { width: 320 });
+  await page.addStyleTag({ content: ".pinrow .subtabs button{min-width:170px}" });
+  const last = page.locator('.pinrow [role="tab"]').last();
+  await last.click();
+  await expect(last).toHaveAttribute("aria-selected", "true");
+  await scroll(page, 900);
+  await expect(page.locator(".pinrow .pinback")).toBeVisible();
+  const t = await box(last), s = await box(page.locator(".subtabs"));
+  expect(t.right).toBeLessThanOrEqual(s.right + 1);
+});
+
 for (const [name, screen] of [["tabs", named("community-homes")], ["Back and tabs", named("cats-chip")], ["Back and a title", named("app-bar")]]) {
   test(`row 7: ${name} stuck: one Back and one of each tab for the keyboard and screen readers`, async ({ page }) => {
     await open(page, screen);
     await scroll(page, 900);
     await expect(page.locator(".pinrow.stuck, #jcPin:visible")).toHaveCount(1);
-    await expect(page.getByRole("button", { name: /^$/ }).and(page.locator(".pinback"))).toHaveCount(0);
     for (const b of await page.locator(".pinback").all()) expect(await b.evaluate((n) => n.tabIndex === -1 && !!n.closest('[aria-hidden="true"]'))).toBe(true);
     const r = await new AxeBuilder({ page }).analyze();
     expect(r.violations.map((v) => v.id + ": " + v.nodes.map((n) => n.target).join(" "))).toEqual([]);
