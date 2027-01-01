@@ -10,6 +10,6 @@ Cause: `marketplace.js` already asks sign-in to come back to `../marketplace/?li
 | 3 | Nothing else gets in: a malformed listing id, an extra parameter or another site still ends on the Commons home | `home.spec.js`, the `jcSafeNext` test, with refused examples for listings |  |
 | 4 | Everything else still works | GitHub's `e2e` and `e2e-webkit` |  |
 
-Re-agreed 2027-01-01 (self): #2: the evaluator's round 1 found that somebody who has just joined has no home, and the database shows listings only to members with one (`jc_market_get`, `NO_HOME`), so "as with a pet's link" could not be true: they met a message without a button. The Check now says what they get, and it has a test that drives the journey.
+Re-agreed 2027-01-01: #2: the evaluator's round 1 found that somebody who has just joined has no home, and the database shows listings only to members with one (`jc_market_get`, `NO_HOME`), so "as with a pet's link" could not be true: they met a message without a button. The Check now says what they get, and it has a test that drives the journey. Zeeshan agreed, 2027-01-01: asked "is it right that someone without a home must claim one before seeing a listing?", answered "Yes".
 
 Prior art: the pet link in the same list (R5b-1): MATCH. Screens to match: the listing page without a home | the Marketplace list without a home (`jcEmptyHtml`, `mk_no_home`): the same sentence and button, MATCH. Help pages: none, nothing described there changes.
