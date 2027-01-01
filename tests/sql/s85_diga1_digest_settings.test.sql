@@ -65,8 +65,9 @@ begin
                                        + case when to_regprocedure('public.jc_digest_code_ask()') is not null then 26 else 0 end
                                        + case when to_regprocedure('public.jc_digest_work_take()') is not null then 12 else 0 end
                                        + case when to_regprocedure('public.jc_digest_run_last(bigint,text)') is not null then 1 else 0 end
-                                       + case when to_regprocedure('public.jc_digest_health()') is not null then 9 else 0 end) then   -- DIG-b2, DIG-b3, DIG-b4, DIG-b5, DIG-c3: absent after their undo
-    raise exception 'FAIL D03 expected 13 digest functions, DIG-a2''s ten, DIG-a3''s ten, DIG-a4''s thirteen, DIG-b2''s three, DIG-b3''s 26, DIG-b4''s twelve, DIG-b5''s one, DIG-c3''s nine and the clean-up: %', fns; end if;
+                                       + case when to_regprocedure('public.jc_digest_health()') is not null then 9 else 0 end
+                                       + case when to_regprocedure('jc_private.digest_owner(uuid)') is not null then 1 else 0 end) then   -- DIG-b2, DIG-b3, DIG-b4, DIG-b5, DIG-c3: absent after their undo
+    raise exception 'FAIL D03 expected 13 digest functions, DIG-a2''s ten, DIG-a3''s ten, DIG-a4''s thirteen, DIG-b2''s three, DIG-b3''s 26, DIG-b4''s twelve, DIG-b5''s two, DIG-c3''s nine and the clean-up: %', fns; end if;
   select string_agg(p.oid::regprocedure::text, ', ') into e from pg_proc p
    where p.oid::regprocedure::text = any (fns) and p.oid is distinct from to_regprocedure('jc_private.digest_hook_secret()')   -- DIG-b2: reads its one secret (s89 H02 to H06)
      and p.oid is distinct from to_regprocedure('jc_private.digest_key()') and p.oid is distinct from to_regprocedure('jc_private.digest_wake()')   -- DIG-b3: the key, and the call that wakes the sender (s92)

@@ -216,7 +216,7 @@ begin
    where p.pronamespace = 'jc_private'::regnamespace and p.proname = any (fns) and has_function_privilege(x.r, p.oid, 'execute') is distinct from false;
   if e is not null then raise exception 'FAIL E03 callable by the API: %', e; end if;
   select string_agg(p.oid::regprocedure::text, ', ') into e from pg_proc p join pg_namespace s0 on s0.oid = p.pronamespace
-   where s0.nspname in ('public', 'jc_private') and not (p.proname = any (fns)) and p.prosrc ~ ('\m(' || array_to_string(case p.proname when 'jc_digest_run_give' /* DIG-a4 */ then array_remove(fns, 'digest_content') else fns end, '|') || ')\M');
+   where s0.nspname in ('public', 'jc_private') and not (p.proname = any (fns)) and p.prosrc ~ ('\m(' || array_to_string(case when p.proname in ('jc_digest_run_give' /* DIG-a4 */, 'digest_owner' /* DIG-b5, by hand only */) then array_remove(fns, 'digest_content') else fns end, '|') || ')\M');
   if e is not null then raise exception 'FAIL E04 called by: %', e; end if;
   if exists (select 1 from cron.job where (command ~* 'digest' or jobname ~* 'digest') and jobname not in ('jc-email-send', 'jc-digest-watch')) then raise exception 'FAIL E05 a scheduled job mentions the digest'; end if;
   k := k + 5;
