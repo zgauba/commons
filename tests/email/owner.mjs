@@ -4,6 +4,8 @@
 //   node owner.mjs look                                                   (sends nothing; shows the masked address)
 //   DIGEST_OWNER_YES='<the masked address>' node owner.mjs send           (the one email. Broke off? The same again: it then only looks and clears up, and never sends)
 //   node owner.mjs clean                                                  (after the owner has judged; with DIGEST_OWNER_CLEAN=sender the deployed sender deletes the contact)
+//   DIGEST_OWNER_CLEAN=unfinished node owner.mjs clean                    (only if send can't get the contact cleared: deletes it although the run isn't finished)
+// Going on after a break, and clean, first ask the database that the digest is on hold and no run is open: both delete lists and drafts.
 // It runs the sender's own run.ts. Only the database's run functions are stood in for, as run 0: real runs start at 1. Commons isn't told of the contact before clean.
 // Nothing readable is printed: no address but the masked one, no id, key, title or subject. An error says which step failed, never what a program or Resend answered.
 import { execFile } from "node:child_process";
@@ -14,8 +16,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { runName } from "../../supabase/commons/functions/jc-email-send/contacts.ts";
 import { build, TEXT } from "../../supabase/commons/functions/jc-email-send/digest.ts";
-import { API, ID, ok, Refused, Stopped, talk, when } from "../../supabase/commons/functions/jc-email-send/resend.ts";
-import { KEYS, run } from "../../supabase/commons/functions/jc-email-send/run.ts";
+import { ID, ok, Refused, Stopped, talk, when } from "../../supabase/commons/functions/jc-email-send/resend.ts";
+import { KEYS, MARKS, run } from "../../supabase/commons/functions/jc-email-send/run.ts";
 
 const REF = "qrpxfssdeeuzmsmlbtbu", NAME = "jc-email-send", RUN = 0, MARK = "run " + RUN, MINUTE = 60000;
 export const MAX_MS = 20 * MINUTE;
@@ -113,13 +115,13 @@ export function standIn({ s, save, d, may, find, say }) {
 }
 
 /* ---------- the steps ---------- */
-// what no call may do, whatever run.ts asks: delete a contact but the one clean named, press Send a second time
+// what no call may do, whatever run.ts asks: a DELETE under /contacts/ but of the one clean named, press Send a second time.
+// path: as it is sent, not decoded, so a slash in an address changes nothing. Taking a contact off a list is refused too: with one reader, whoever else is on it means no email
 const SEND = /^\/broadcasts\/[^/]+\/send$/;
 export function forbidden(method, path, { pressed, mayDelete }) {
-  const contact = /^\/contacts\/([^/]+)$/.exec(path)?.[1];
-  return (method === "DELETE" && !!contact && contact !== mayDelete) || (SEND.test(path) && !!pressed);
+  return (method === "DELETE" && path.startsWith("/contacts/") && !(mayDelete && path === "/contacts/" + encodeURIComponent(mayDelete))) || (SEND.test(path) && !!pressed);
 }
-export async function owner(step, { env, sql = liveSql, fetch, now = Date.now, wait = (ms) => new Promise((r) => setTimeout(r, ms)), log = console.log, file, deployed = download }) {
+export async function owner(step, { env, sql = liveSql, fetch, now = Date.now, wait = (ms) => new Promise((r) => setTimeout(r, ms)), log = console.log, file, deployed = download, marks = MARKS }) {
   const secrets = new Set(), secret = (...x) => x.forEach((v) => { if (typeof v === "string" && v.length > 3) secrets.add(v); });
   const hide = (x) => [...secrets].flatMap((v) => [v, encodeURIComponent(v)]).sort((a, b) => b.length - a.length).reduce((t, v) => t.replace(new RegExp(v.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&"), "giu"), "[hidden]"), String(x));
   const say = (...x) => log(hide(x.join(" ")));
@@ -127,7 +129,7 @@ export async function owner(step, { env, sql = liveSql, fetch, now = Date.now, w
   secret(env.DIGEST_OWNER_ID);
 
   let s = null, mayDelete = null, key = "", t = null;
-  const quota = { last: null, read: false };
+  let quota = null;                                                      // the last daily count: { count, at, reads }, reads = from a call that only reads
   const save = () => { writeFileSync(file + ".new", JSON.stringify(s), { mode: 0o600 }); renameSync(file + ".new", file); };
   const load = () => {
     try { s = JSON.parse(readFileSync(file, "utf8")); } catch (e) { if (e.code !== "ENOENT") throw new Halt("the state file can't be read: stopping"); return; }
@@ -135,26 +137,32 @@ export async function owner(step, { env, sql = liveSql, fetch, now = Date.now, w
   };
   // every call to Resend goes through here, run.ts's too. A call refused here counts there as one without an answer
   const guarded = async (url, init) => {
-    const path = decodeURIComponent(new URL(url).pathname);
+    const path = new URL(url).pathname;
     if (forbidden(init.method, path, { pressed: s?.pressed, mayDelete })) throw new Halt("not allowed");
     if (SEND.test(path)) {
-      Object.assign(s, { pressed: true, before: { count: quota.last, at: now() } });
+      Object.assign(s, { pressed: true, before: { at: now(), quota } });
+      quota = null;                                                      // from here on only what is read after Send
       save();                                                            // first: if this process dies now, Send counts as pressed
     }
     const r = await fetch(url, init), n = r.headers.get("x-resend-daily-quota");
-    if (/^\d{1,6}$/.test(n ?? "")) { quota.last = Number(n); if ((init.method ?? "GET") === "GET") quota.read = true; }
+    if (/^\d{1,6}$/.test(n ?? "")) quota = { count: Number(n), at: now(), reads: (init.method ?? "GET") === "GET" };
     return r;
   };
-  const deps = { fetch: guarded, now, wait, log: say, db: { rpc: () => { throw new Halt("no database here"); } } };
+  const deps = { fetch: guarded, now, wait, log: say, marks, db: { rpc: () => { throw new Halt("no database here"); } } };
   const begin = () => (t = talk(deps, key, now()));
   const list = (what, path) => at(what, () => t.all(what, path));
   const contacts = () => list("Resend's contacts", "/contacts"), sends = () => list("Resend's Broadcasts", "/broadcasts"), lists = () => list("Resend's lists", "/segments");
   const mine = (c) => (s?.contact ? c.id === s.contact : !!s?.lost && c.last_name === MARK);
 
   async function open() {
-    const rows = await at("the key", () => sql("select decrypted_secret as x from vault.decrypted_secrets where name = 'jc_resend_digest_key'")), x = rows[0]?.x;
+    const rows = await at("the key", () => sql("select jc_private.digest_key() as x")), x = rows[0]?.x;
     if (typeof x !== "string" || !/^re_\w+$/.test(x.trim())) throw new Halt("the key: not there, or it doesn't look like one");
     key = x.trim(); secret(key); begin();
+  }
+  async function held() {
+    let x;
+    try { x = (await sql("select jc_private.digest_held() and not exists (select 1 from jc_digest_runs where stage <> 'done') as x"))[0]?.x; } catch { /* not known is no */ }
+    if (x !== true) throw new Halt("the digest isn't on hold, a run is open, or the database didn't say: nothing touched");
   }
   // null = nothing to say
   async function ask() {
@@ -189,15 +197,18 @@ export async function owner(step, { env, sql = liveSql, fetch, now = Date.now, w
     say(`the deployed program: ${files.length} files, all equal`);
   }
 
+  const outcome = () => (s.result === "sent" ? "SENT: Resend says so" : s.pressed ? "Send was pressed, and Resend didn't say it was sent: it may have arrived" : "NOT sent");
   async function send() {
     let d = null;
     load();
-    if (s?.stage === "done") throw new Halt("it has been run already: nothing sent. Next: clean");
+    if (s?.stage === "done") throw new Halt(`it has been run already and isn't run again. ${outcome()}. Next: clean`);
     if (s) {
-      say("going on after a break: only looking and clearing up, nothing is sent");
+      say("going on after a break: only looking and clearing up, Send isn't pressed again");
+      await held();
       await open();
       if (s.stage === "handing") { Object.assign(s, { started: true, stage: "emptying", state: "over" }); save(); }
     } else {
+      if (!marks) throw new Halt("the program runs without the run mark (MARKS): a contact whose answer got lost couldn't be found again. Nothing sent");
       await sameProgram();
       await open();
       d = await fresh();
@@ -226,12 +237,12 @@ export async function owner(step, { env, sql = liveSql, fetch, now = Date.now, w
         say(e instanceof Refused ? `Resend refused us (${e.why})` : "stopped at " + (e instanceof Stopped ? e.step : "an error"));
       }
       if (s.stage === "done") break;
-      if (now() + MINUTE > end) { say("not finished after 20 minutes. Run send again: it only looks and clears up"); return false; }
+      if (now() + MINUTE > end) { say("not finished after 20 minutes. Run send again: it only looks and clears up" + (s.stage === "emptying" ? ". If the contact can't be cleared: clean with DIGEST_OWNER_CLEAN=unfinished" : "")); return false; }
       await wait(MINUTE);
     }
 
     begin();
-    say({ sent: "SENT: Resend says so", unknown: "cancelled while sending: it may have arrived" }[s.result] ?? "NOT sent");
+    say(outcome());
     if (s.pressed) await counted();
     let text = 0;
     if (!s.contact) s.contact = await find();                            // Resend made it only after the run had looked
@@ -247,21 +258,26 @@ export async function owner(step, { env, sql = liveSql, fetch, now = Date.now, w
 
   // K6: does Resend's daily count hold Broadcasts?
   async function counted() {
-    const day = (ms) => new Date(ms).toISOString().slice(0, 10), from = s.before.at, to = now(), count = quota.last;
-    let others = 0, own = 0, after = "";
+    const time = (ms) => new Date(ms).toISOString().slice(0, 19).replace("T", " "), day = (ms) => time(ms).slice(0, 10), was = s.before.quota;
+    const told = (q) => `${q.count}, read ${time(q.at)} UTC by a call that ${q.reads ? "only reads" : "writes"}`;
+    const from = was?.at ?? s.before.at;
+    let rows = [], after = "";
     try {
       for (;;) {                                                         // newest first: no further than the time before Send
-        const r = await t.resend("", "GET", "/emails?limit=100" + (after && "&after=" + encodeURIComponent(after))), rows = r?.body?.data;
-        if (!ok(r) || !Array.isArray(rows)) throw new Stopped("");
-        for (const x of rows) if (when(x.created_at) >= from && when(x.created_at) <= to) { if (String(x.subject).startsWith(TEXT[s.lang][s.how] + ":")) own++; else others++; }
-        if (!r.body.has_more || !rows.length || when(rows.at(-1).created_at) < from) break;
-        after = String(rows.at(-1).id);
+        const r = await t.resend("", "GET", "/emails?limit=100" + (after && "&after=" + encodeURIComponent(after))), page = r?.body?.data;
+        if (!ok(r) || !Array.isArray(page)) throw new Stopped("");
+        rows.push(...page);
+        if (!r.body.has_more || !page.length || when(page.at(-1).created_at) < from) break;
+        after = String(page.at(-1).id);
       }
-    } catch { others = null; }
-    say(`Resend's daily count: ${s.before.count ?? "not given"} before Send (${day(from)} UTC), ${count ?? "not given"} after (${day(to)} UTC)`);
+    } catch { rows = null; }
+    const is = quota, to = is?.at ?? now();                              // the calls above may have brought a newer one
+    say("Resend's daily count before Send: " + (was ? told(was) : "none was read"));
+    say("Resend's daily count after Send: " + (is ? told(is) : "none was read, so this says nothing about Broadcasts"));
     if (day(from) !== day(to)) say("  not the same day at Resend: this says nothing");
-    if (!quota.read) say("  no answer that only reads carries the count");
-    say(others === null ? "  Resend's list of emails can't be read" : `  other emails in Resend's list between the two: ${others} (this digest itself: ${own}, not counted)`);
+    if (!rows) { say("  Resend's list of emails can't be read"); return; }
+    const between = rows.filter((x) => when(x.created_at) >= from && when(x.created_at) <= to), own = between.filter((x) => String(x.subject).startsWith(TEXT[s.lang][s.how] + ":")).length;
+    say(`  other emails in Resend's list between the two: ${between.length - own} (this digest itself: ${own}, not counted)`);
   }
   async function remains() {
     const c = (await contacts()).length, all = await lists(), left = { contacts: c, lists: all.filter(ours).length, drafts: (await sends()).filter(unsent).length };
@@ -271,9 +287,12 @@ export async function owner(step, { env, sql = liveSql, fetch, now = Date.now, w
 
   async function clean() {
     const how = env.DIGEST_OWNER_CLEAN ?? "";
-    if (!["", "sender"].includes(how)) throw new Halt("DIGEST_OWNER_CLEAN is sender, or not set");
+    if (!["", "sender", "unfinished"].includes(how)) throw new Halt("DIGEST_OWNER_CLEAN is sender, unfinished, or not set");
     load();
-    if (s && s.stage !== "done") throw new Halt("the run isn't finished: send first, it only looks and clears up");
+    if (how === "unfinished" ? s?.stage !== "emptying" : s && s.stage !== "done")
+      throw new Halt(how === "unfinished" ? "unfinished is only for a run that got stuck clearing the contact: nothing touched" : "the run isn't finished: send first, it only looks and clears up");
+    await held();
+    if (s) say(outcome());
     await open();
     const there = await contacts();
     if (there.length > 1 || there.some((c) => !mine(c))) throw new Halt("Resend holds a contact that isn't this script's: nothing touched");
@@ -283,7 +302,7 @@ export async function owner(step, { env, sql = liveSql, fetch, now = Date.now, w
     if (there.length) {
       const id = there[0].id;
       if (!ID.test(id)) throw new Halt("the contact's id isn't one of Resend's");
-      if (how) {
+      if (how === "sender") {
         await at("telling Commons of the contact", () => sql(`select jc_private.digest_contact_save(null, '${id}', now())`));
         say("Commons knows the contact now: the deployed sender deletes it");
         for (let n = 0; n < 10 && (await contacts()).length; n++) { await wait(MINUTE); begin(); }

@@ -2,7 +2,7 @@
 -- DIG-b5, part 2: what one real digest to a platform owner says, while everyone is on hold. Contract docs/plans/DIG-b5-owner-contract.md.
 -- NOTHING HERE SENDS AN EMAIL, SWITCHES THE DIGEST ON OR LIFTS A HOLD. No API role can call it, the server key neither: only by hand, as postgres.
 --    jc_private.digest_owner(account) → {address, masked, how, lang, day, code, community, today, sections}, the fields jc_digest_run_give hands over;
---    null = nothing to say. NOT_OWNER, NOT_HELD, RUN_OPEN (a morning's run isn't done), NOT_ON (off, not confirmed, paused, another address).
+--    null = nothing to say. NOT_OWNER, NOT_HELD, RUN_OPEN (a morning's run isn't done), NOT_ON (off, not confirmed, paused, another address), FAILED and a code.
 -- Rollback: tests/sql/rollback/20270106100000_digb5_owner.down.sql
 
 set local lock_timeout = '5s';
@@ -25,6 +25,7 @@ begin
     v := jc_private.digest_content(p_user, p.daily_at);
     raise exception using errcode = 'JCDG0', message = 'undone';
   exception when sqlstate 'JCDG0' then null;
+            when others then raise exception 'FAILED %', sqlstate;    -- the code only: a message could hold content, and errors are logged
   end;
   if v is null then return null; end if;
   return jsonb_build_object('address', v_mail, 'masked', jc_mask_email(v_mail), 'how', p.how, 'lang', v ->> 'lang',

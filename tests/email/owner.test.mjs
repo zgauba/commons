@@ -20,7 +20,7 @@ const program = () => Object.fromEntries(readdirSync(PROGRAM).map((f) => [f, rea
 /* w.before(name): just before a call, name = "POST /contacts" or "owner 2" (the second time digest_owner is asked). w.web(name): another answer of Resend's.
    w.fault = { n, how }: the nth call of this go "dies before" | "dies after" (the process is gone) | "lost" (no answer comes) */
 function world(o = {}) {
-  const w = { clock: T0, owner: () => content(), asked: 0, order: [], calls: [], queries: [], said: [], emails: [], count: 4, header: () => true, live: program(), fault: null, n: 0, file: join(mkdtempSync(join(tmpdir(), "dig-owner-")), "state.json"), ...o };
+  const w = { clock: T0, owner: () => content(), held: () => true, asked: 0, order: [], calls: [], queries: [], said: [], emails: [], count: 4, header: () => true, live: program(), fault: null, n: 0, file: join(mkdtempSync(join(tmpdir(), "dig-owner-")), "state.json"), ...o };
   w.at = resend({ clock: () => w.clock });
   const go = async (step, env = {}) => {
     let die; const died = new Promise((r) => { die = () => { w.dead = true; r("dead"); return never(); }; }), never = () => new Promise(() => {}), said = [];
@@ -50,14 +50,15 @@ function world(o = {}) {
     };
     const sql = (q) => {
       w.queries.push(q);
-      if (q.includes("vault.decrypted_secrets")) return doIt("key", async () => [{ x: w.key ?? KEY }]);
+      if (q === "select jc_private.digest_held() and not exists (select 1 from jc_digest_runs where stage <> 'done') as x") return doIt("held", async () => [{ x: w.held() }]);
+      if (q === "select jc_private.digest_key() as x") return doIt("key", async () => [{ x: w.key ?? KEY }]);
       if (q === `select jc_private.digest_owner('${ID}') as x`) { const n = ++w.asked; return doIt("owner " + n, async () => [{ x: w.owner(n) }]); }
       const save = /^select jc_private\.digest_contact_save\(null, '([\w-]+)', now\(\)\)$/.exec(q);
       assert.ok(save, "a query nobody expects");
       return doIt("save", async () => { w.saved = save[1]; return [{}]; });
     };
     let res, err;
-    try { res = await Promise.race([died, owner(step, { env: { DIGEST_OWNER_ID: ID, DIGEST_OWNER_YES: MASKED, ...env }, sql, fetch, now: () => w.clock, wait: async (ms) => { if (w.dead) return never(); w.clock += ms; await w.waited?.(ms); }, log: (x) => said.push(x), file: w.file, deployed: async () => w.live })]); }
+    try { res = await Promise.race([died, owner(step, { env: { DIGEST_OWNER_ID: ID, DIGEST_OWNER_YES: MASKED, ...env }, sql, fetch, now: () => w.clock, wait: async (ms) => { if (w.dead) return never(); w.clock += ms; await w.waited?.(ms); }, log: (x) => said.push(x), file: w.file, deployed: async () => w.live, ...(w.marks !== undefined && { marks: w.marks }) })]); }
     catch (e) { err = e; said.push(e.message, String(e.stack), String(e.cause ?? "")); }
     if (res === "dead") rmSync(w.file + ".lock", { force: true });       // as the message says to do by hand
     w.said.push(...said);
@@ -89,7 +90,7 @@ test("the whole way: look sends nothing, send sends one email, as the sender wou
     assert.deepEqual([m.to, m.values, m.html, b.text, b.from, b.name], [TO, valuesOf(build(d)), l.html, l.text, FROM, "Commons run 0 " + d.lang]);
     assert.deepEqual([w.left(), w.at.pressed.length, w.at.contacts.size, statSync(w.file).mode & 0o777], [NOTHING, 1, 1, 0o600]);
     assert.ok(w.calls.every((c) => !c.body?.email || c.body.email === TO));
-    await assert.rejects(w.go("send"), /already: nothing sent/);
+    await assert.rejects(w.go("send"), /run already .* SENT: Resend says so/);
     // also without its file: Resend's own history says it
     assert.equal(await w.go("clean"), true);
     assert.deepEqual([w.at.contacts.size, existsSync(w.file), existsSync(w.file + ".lock")], [0, false, false]);
@@ -186,7 +187,7 @@ test("row 4: the functions that would have strangers deleted are refused, and th
   const said = [], rpc = standIn({ s: {}, save: () => {}, d: null, may: null, find: null, say: (x) => said.push(x) });
   for (const fn of ["jc_digest_contacts_seen", "jc_digest_contacts_due", "jc_digest_contacts_done", "constructor"]) await assert.rejects(rpc(fn, { p_ids: ["x"], p_limit: 100 }), /not for this script/);
   assert.equal(said.length, 4);
-  for (const [method, path, more, is] of [["DELETE", "/contacts/c-1", {}, true], ["DELETE", "/contacts/c-1", { mayDelete: "c-2" }, true], ["DELETE", "/contacts/c-1", { mayDelete: "c-1" }, false], ["DELETE", "/contacts/c-1/segments/s-1", {}, false],
+  for (const [method, path, more, is] of [["DELETE", "/contacts/c-1", {}, true], ["DELETE", "/contacts/c-1", { mayDelete: "c-2" }, true], ["DELETE", "/contacts/c-1", { mayDelete: "c-1" }, false], ["DELETE", "/contacts/c-1/segments/s-1", {}, true], ["DELETE", "/contacts/a%2Fb%40home.test", {}, true], ["DELETE", "/contacts/c-1%2Fx", { mayDelete: "c-1" }, true], ["DELETE", "/segments/s-1", {}, false],
     ["POST", "/broadcasts/b-1/send", {}, false], ["POST", "/broadcasts/b-1/send", { pressed: true }, true], ["POST", "/broadcasts/b-1/cancel", { pressed: true }, false]]) assert.equal(forbidden(method, path, more), is, `${method} ${path}`);
   // never answered when it was made: its id is found by its mark, without those functions
   const w = world(); w.fault = { n: (await (async () => { const p = world(); await p.go("send"); return p.order.indexOf("POST /contacts") + 1; })()), how: "lost" };
@@ -213,10 +214,13 @@ test("two at once: the second is refused; still sending after 20 minutes: it end
 test("row 11: the daily count before Send and after, both days, and how many other emails went between", async () => {
   const mail = (ms, subject = "Your code") => ({ id: "e" + ms, to: ["somebody@home.test"], from: FROM, subject, created_at: new Date(T0 + ms).toISOString() });
   const w = world({ emails: [mail(-60000), mail(30000), mail(40000)] }); await w.go("send");
-  w.says(/daily count: 4 before Send \(2027-01-12 UTC\), 5 after \(2027-01-12 UTC\)\n {2}other emails in Resend's list between the two: 2 \(this digest itself: 1, not counted\)/);
-  assert.ok(!w.said.join().includes("carries the count"));
-  const writes = world({ header: (is) => !is.startsWith("GET ") }); await writes.go("send"); writes.says(/no answer that only reads carries the count/);
-  const none = world({ header: () => false }); await none.go("send"); none.says(/not given before Send .* not given after/); none.says(/no answer that only reads/);
+  w.says(/before Send: 4, read 2027-01-12 05:10:\d\d UTC by a call that only reads\n.*after Send: 5, read 2027-01-12 05:11:\d\d UTC by a call that only reads\n {2}other emails in Resend's list between the two: 2 \(this digest itself: 1, not counted\)/);
+  const writes = world({ header: (is) => !is.startsWith("GET ") }); await writes.go("send"); writes.says(/before Send: 4, read .* by a call that writes\n.*after Send: 5, read .* by a call that writes/);
+  const none = world({ header: () => false }); await none.go("send"); none.says(/before Send: none was read\n.*after Send: none was read/);
+  { // read only before Send: the old number isn't shown as the new one. Or last of all by the list of emails: that one counts
+    const old = world(); old.header = () => !old.at.pressed.length; await old.go("send"); old.says(/before Send: 4, .*\n.*after Send: none was read, so this says nothing/);
+    const end = world({ header: (is) => is === "GET /contacts" || is === "GET /emails" }); end.before = (is) => { if (is === "GET /emails") end.count = 9; }; await end.go("send"); end.says(/after Send: 10, read .* only reads/);
+  }
   const late = world({ clock: Date.parse("2027-01-12T23:59:50Z") }); await late.go("send"); late.says(/not the same day at Resend/);
   const blind = world({ web: (is) => (is === "GET /emails" ? no(500, "internal") : undefined) }); assert.equal(await blind.go("send"), true); blind.says(/list of emails can't be read/);
 });
@@ -225,7 +229,7 @@ test("row 12: clean: only its own contact, list and draft; told to the sender on
   const w = world(); await w.go("send");
   const other = w.at.put("other@home.test"), before = w.writes().length;
   for (const env of [{}, { DIGEST_OWNER_CLEAN: "sender" }]) await assert.rejects(w.go("clean", env), /nothing touched/);
-  await assert.rejects(w.go("clean", { DIGEST_OWNER_CLEAN: "yes" }), /is sender, or not set/);
+  await assert.rejects(w.go("clean", { DIGEST_OWNER_CLEAN: "yes" }), /is sender, unfinished, or not set/);
   assert.deepEqual([w.writes().length, w.saved, existsSync(w.file)], [before, undefined, true]);
   w.at.contacts.delete(other.id);
   // what a run that went wrong might leave; another run's isn't ours
@@ -240,6 +244,44 @@ test("row 12: clean: only its own contact, list and draft; told to the sender on
   assert.deepEqual([w.saved, w.writes().length, minutes, existsSync(w.file)], [id, calls, 2, false]);
   // nothing was ever sent and there is no file: only the counts, and a contact isn't taken for ours
   const v = world(); assert.equal(await v.go("clean"), true); v.at.put(TO, { last_name: "run 0" }); await assert.rejects(v.go("clean"), /nothing touched/); assert.deepEqual(v.writes(), []);
+});
+
+test("another run open, no hold, or no answer: neither a later send nor clean touches anything", async () => {
+  const held = [() => false, () => null, () => "true", () => { throw new Error(TO); }];
+  for (const no of held) {
+    const w = world(); w.at.stuck = true; await w.go("send");            // not finished: the later send would go on
+    const s = w.at.segment("Commons run 7 en"); w.at.send("Commons run 7 en", "draft", { segment: s.id }); w.at.stuck = false; w.clock += 60000;
+    const calls = w.calls.length, kept = readFileSync(w.file, "utf8"); w.held = no;
+    await assert.rejects(w.go("send"), /nothing touched/);
+    assert.deepEqual([w.calls.length, readFileSync(w.file, "utf8")], [calls, kept]);
+    w.held = () => true; await w.go("send");
+    const then = w.calls.length; w.held = no; await assert.rejects(w.go("clean"), /nothing touched/); assert.equal(w.calls.length, then);
+  }
+});
+
+test("without the run mark send doesn't begin", async () => {
+  const w = world({ marks: false }); await assert.rejects(w.go("send"), /MARKS/); assert.deepEqual([w.calls, w.queries, existsSync(w.file)], [[], [], false]);
+});
+
+test("the contact can't be cleared: only clean with unfinished ends it, and only then", async () => {
+  const w = world(); w.web = (is) => (is.startsWith("PATCH ") ? no(500, "internal") : undefined);
+  assert.equal(await w.go("send"), false); w.says(/not finished .*DIGEST_OWNER_CLEAN=unfinished/); assert.equal(w.left().text, 1);
+  for (const env of [{}, { DIGEST_OWNER_CLEAN: "sender" }]) await assert.rejects(w.go("clean", env), /isn't finished/);
+  const c = w.at.put("other@home.test"); await assert.rejects(w.go("clean", { DIGEST_OWNER_CLEAN: "unfinished" }), /isn't this script's/); assert.equal(w.at.contacts.size, 2); w.at.contacts.delete(c.id);
+  const s = w.at.segment("Commons run 0 en"); w.at.send("Commons run 0 en", "draft", { segment: s.id });
+  assert.equal(await w.go("clean", { DIGEST_OWNER_CLEAN: "unfinished" }), true);
+  assert.deepEqual([w.at.contacts.size, w.left(), existsSync(w.file)], [0, NOTHING, false]);
+  // still sending, or finished: not for those
+  const v = world(); v.at.stuck = true; await v.go("send"); await assert.rejects(v.go("clean", { DIGEST_OWNER_CLEAN: "unfinished" }), /only for a run that got stuck/);
+  v.at.stuck = false; v.clock += 60000; await v.go("send"); await assert.rejects(v.go("clean", { DIGEST_OWNER_CLEAN: "unfinished" }), /only for a run that got stuck/); assert.equal(v.at.contacts.size, 1);
+});
+
+test("run already: the message says what became of it", async () => {
+  const again = async (w) => { await w.go("send"); let m; await assert.rejects(w.go("send"), (e) => { m = e.message; return true; }); return m; };
+  assert.match(await again(world()), /SENT: Resend says so/);
+  const off = world(); off.before = (is) => { if (is === "GET /broadcasts" && off.at.pressed.length) for (const b of off.at.sends.values()) b.status = "canceled"; };
+  const may = await again(off); assert.match(may, /may have arrived/); assert.doesNotMatch(may, /not sent|nothing sent/i);
+  assert.match(await again(world({ owner: (n) => (n > 1 ? null : content()) })), /NOT sent/);
 });
 
 test("row 6: nothing of an error gets out, and nothing that isn't an account id or a key gets in", async () => {

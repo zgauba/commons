@@ -42,6 +42,8 @@ begin
   perform pg_temp.s103_t('O01 nothing to say: no content', pg_temp.s103_own(pg_temp.s103_u(1))::text, '{"nothing": true}');
   insert into jc_events (community_id, slug, title_en, starts_at, status, signups_open, kind, venue_name_en, venue_lat, venue_lng, signups_opened_at)
     select x, 's103' || right(x, 1), 'S103 event ' || x, now() + interval '20 days', 'live', true, 'venue', 'Lawn', 24.5, 54.4, now() - interval '1 day' from unnest(array[a, b]) x;
+  insert into jc_events (community_id, slug, title_en, starts_at, status, signups_open, kind, venue_name_en, venue_lat, venue_lng) values (a, 's103new', 'S103 new', now() + interval '21 days', 'live', true, 'venue', 'Lawn', 24.5, 54.4);
+  update jc_events set signups_opened_at = now() - case slug when 's103new' then interval '1 hour' else interval '1 day' end where community_id in (a, b);
 
   -- ================= row 1: only an owner, and no role =================
   perform pg_temp.s103_t('O10 the owner', pg_temp.s103_why(pg_temp.s103_u(1)), 'an answer');
@@ -82,7 +84,7 @@ begin
 
   -- ================= row 3: the ordinary digest, and nothing moves =================
   foreach e in array array['weekly', 'daily'] loop
-    update jc_digest_prefs set how = e, lang = case e when 'daily' then 'ar' else 'en' end where user_id = pg_temp.s103_u(1);
+    update jc_digest_prefs set how = e, lang = case e when 'daily' then 'ar' else 'en' end, daily_at = now() - interval '12 hours' where user_id = pg_temp.s103_u(1);
     was := pg_temp.s103_all();
     v := pg_temp.s103_own(pg_temp.s103_u(1));
     perform pg_temp.s103_t('O30 nothing moved: ' || e, pg_temp.s103_all(), was);
@@ -92,14 +94,26 @@ begin
     w := jc_private.digest_content(pg_temp.s103_u(1), (select daily_at from jc_digest_prefs where user_id = pg_temp.s103_u(1)));
     update jc_communities set digest_on = false where id = a;
     perform pg_temp.s103_t('O33 word for word the ordinary content: ' || e, jsonb_build_object('how', v -> 'how', 'lang', v -> 'lang', 'sections', v -> 'sections')::text, w::text);
+    perform pg_temp.s103_t('O38 daily: only what is new since the last one. Weekly: both: ' || e, (v::text like '%S103 event testville103"%') || ' ' || (v::text like '%S103 new%'), case e when 'daily' then 'false true' else 'true true' end);
+    perform pg_temp.s103_t('O39 a weekday only for a weekly one: ' || e, ((v ->> 'day') is null)::text, (e = 'daily')::text);
   end loop;
-  perform pg_temp.s103_t('O34 his own community''s event, not the other one''s', (v::text like '%S103 event testville103"%') || ' ' || (v::text like '%testville103b%'), 'true false');
   update jc_digest_prefs set how = 'weekly' where user_id = pg_temp.s103_u(1);
   v := pg_temp.s103_own(pg_temp.s103_u(1));
+  perform pg_temp.s103_t('O34 his own community''s event, not the other one''s', (v::text like '%S103 event testville103"%') || ' ' || (v::text like '%testville103b%'), 'true false');
   perform pg_temp.s103_t('O35 the fields the sender reads', (select string_agg(x, ' ' order by x) from jsonb_object_keys(v) x), 'address code community day how lang masked sections today');
   perform pg_temp.s103_t('O36 his address, hidden once, his code, his community, his day, today there', concat_ws(' ', v ->> 'address', (v ->> 'masked') = jc_mask_email(v ->> 'address'), (v ->> 'masked') <> (v ->> 'address'),
     (v ->> 'code') = md5('s1031'), v ->> 'community', (v -> 'day') = (select to_jsonb(weekly_day) from jc_digest_prefs where user_id = pg_temp.s103_u(1)), (v ->> 'today')::date = (now() at time zone 'Asia/Dubai')::date),
     'u1' || chr(64) || 's103.test t t t testville103 t t');
+  -- content that fails is an error, never "nothing to say"; its words are not repeated, and the switch is back off
+  was := pg_temp.s103_all(); e := null;
+  begin
+    create or replace function jc_private.digest_content(p_user uuid, p_last timestamptz) returns jsonb language plpgsql stable security definer set search_path = public, pg_temp
+      as $b$ begin raise exception 'S103 a title' using errcode = '22023'; end $b$;
+    e := pg_temp.s103_why(pg_temp.s103_u(1)) || ' ' || (pg_temp.s103_all() = was);
+    raise exception using errcode = 'S1030';
+  exception when sqlstate 'S1030' then null;
+  end;
+  perform pg_temp.s103_t('O27 failed: the code only, nothing moved', e, 'FAILED 22023 true');
   -- a switch that is on already stays on
   update jc_communities set digest_on = true where id = a; perform pg_temp.s103_own(pg_temp.s103_u(1));
   perform pg_temp.s103_t('O37 a switch that was on is left on', (select string_agg(id, ' ') from jc_communities where digest_on), a);
