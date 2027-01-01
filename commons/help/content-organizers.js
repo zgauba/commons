@@ -293,7 +293,7 @@ Object.assign(JC_HELP.text, {
               "It keeps its place." ]],
             "{{adm_su_move_pin}}, for this event or everywhere (not for an event in one place).",
             "{{adm_su_spot_set}}, on events with numbered spots.",
-            "Add a note only that household sees ({{adm_su_note}}).",
+            "Add a note for that household ({{adm_su_note}}). Only they and the event's organizers see it.",
             "{{adm_su_withdraw}}." ]],
           ["ul", [
             ["{{adm_csv}} downloads unit numbers, map locations (not for an event in one place), answers, notes and sign-up times, including homes that withdrew.", [
@@ -371,7 +371,7 @@ Object.assign(JC_HELP.text, {
               "يحتفظ بمكانه." ]],
             "{{adm_su_move_pin}}، لهذه الفعالية أو في كل مكان (ليس في فعالية تُقام في مكان واحد).",
             "{{adm_su_spot_set}}، في الفعاليات ذات الأماكن المرقّمة.",
-            "إضافة ملاحظة لا يراها إلا أهل ذلك المنزل ({{adm_su_note}}).",
+            "إضافة ملاحظة لأهل ذلك المنزل ({{adm_su_note}}). لا يراها إلا هم ومنظّمو الفعالية.",
             "{{adm_su_withdraw}}." ]],
           ["ul", [
             ["{{adm_csv}} ينزّل أرقام الوحدات ومواقعها (إلا في فعالية تُقام في مكان واحد) والإجابات والملاحظات وأوقات التسجيل، ومنها المنازل المنسحبة.", [

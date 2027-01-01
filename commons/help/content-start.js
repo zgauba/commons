@@ -22,7 +22,7 @@ Object.assign(JC_HELP.text, {
             ["Under {{join_account_title}}, enter:", [
               "Your email.",
               "A password (8 or more characters).",
-              "Your name. It is required so organizers and neighbours know who you are." ]],
+              "Your name. It is required so your household and the organizers know who you are." ]],
             ["Your household, the organizers and the people in a programme you join can see your name.", [
               "See also: [[privacy]]." ]],
             "Tick the box to say you have read the {{leg_privacy_title}} and agree to the {{leg_terms_title}}.",
@@ -103,7 +103,7 @@ Object.assign(JC_HELP.text, {
             ["تحت {{join_account_title}} أدخل:", [
               "بريدك الإلكتروني.",
               "كلمة مرور (8 أحرف أو أكثر).",
-              "اسمك. الاسم مطلوب ليعرف المنظّمون والجيران من أنت." ]],
+              "اسمك. الاسم مطلوب ليعرف أهل منزلك والمنظّمون من أنت." ]],
             ["يرى اسمك أهل منزلك والمنظّمون والمشاركون في أي برنامج تنضم إليه.", [
               "انظر أيضاً: [[privacy]]." ]],
             "ضع علامة في المربع لتؤكد أنك قرأت {{leg_privacy_title}} وتوافق على {{leg_terms_title}}.",
@@ -233,7 +233,7 @@ Object.assign(JC_HELP.text, {
           "In {{mh_tab_account}} you can:",
           ["ul", [
             ["Change your name ({{mh_name}}).", [
-              "Your name is required, so organizers and neighbours know who you are.",
+              "Your name is required, so your household and the organizers know who you are.",
               "See also: [[privacy]]." ]],
             "{{acct_sign_out}}.",
             "Leave your home ({{mh_leave}}).",
@@ -348,7 +348,7 @@ Object.assign(JC_HELP.text, {
           "في {{mh_tab_account}} يمكنك:",
           ["ul", [
             ["تغيير اسمك ({{mh_name}}).", [
-              "اسمك مطلوب ليعرف المنظّمون والجيران من أنت.",
+              "اسمك مطلوب ليعرف أهل منزلك والمنظّمون من أنت.",
               "انظر أيضاً: [[privacy]]." ]],
             "{{acct_sign_out}}.",
             "مغادرة منزلك ({{mh_leave}}).",
@@ -722,7 +722,7 @@ Object.assign(JC_HELP.text, {
             "A note an organizer adds to your home's event sign-up is shown to your household and the event's organizers, never to neighbours." ]] ] },
         { id: "organizers", h: "What organizers see", b: [
           ["ul", [
-            ["Your name is required so organizers and neighbours know who you are.", [
+            ["Your name is required so your household and the organizers know who you are.", [
               "Your household, the community's organizers and the people in a programme you join (for example Cats feeders) can see it.",
               "It is never shown on bookings." ]],
             ["An event organizer sees each signed-up home's:", [
@@ -785,7 +785,7 @@ Object.assign(JC_HELP.text, {
             "الملاحظة التي يضيفها المنظّم على تسجيل منزلك في فعالية تُعرض لأسرتك ولمنظّمي الفعالية، ولا يراها الجيران أبداً." ]] ] },
         { id: "organizers", h: "ما يراه المنظّمون", b: [
           ["ul", [
-            ["اسمك مطلوب ليعرف المنظّمون والجيران من أنت.", [
+            ["اسمك مطلوب ليعرف أهل منزلك والمنظّمون من أنت.", [
               "يراه أهل منزلك ومنظّمو المجتمع والمشاركون في أي برنامج تنضم إليه (مثل مغذّي القطط).",
               "لا يظهر أبداً في الحجوزات." ]],
             ["يرى منظّم الفعالية لكل منزل مسجّل:", [

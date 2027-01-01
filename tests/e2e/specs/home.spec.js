@@ -976,7 +976,7 @@ test("SN-2 name errors in My Home: empty, reserved, too long — in words; copy 
   await page.goto("home/?tab=account");
   await expect(page.locator("label:has(#dname)")).toHaveText("Your name");
   await expect(page.locator("#dname")).toHaveAttribute("required", "");
-  await expect(page.locator(".panel:has(#dname) .help")).toHaveText("Required, so admins and neighbours know who you are. Your household, the community's organizers and the people in a programme you join (for example Cats feeders) see it. Never shown on bookings.");
+  await expect(page.locator(".panel:has(#dname) .help")).toHaveText("Required, so your household and the organizers know who you are. Your household, the community's organizers and the people in a programme you join (for example Cats feeders) see it. Never shown on bookings.");
   await page.locator("#dname").fill("   ");
   await page.locator("#saveName").click();
   await expect(page.locator("#msg")).toHaveText("Please enter your name.");
@@ -996,7 +996,7 @@ test("SN-2 name errors in My Home: empty, reserved, too long — in words; copy 
   await page.locator("#langBtn").click();
   await removed("لم تعد عضوًا في هذا المجتمع. افتح كومنز من جديد للانضمام.");
   await expect(page.locator("label:has(#dname)")).toHaveText("اسمك");
-  await expect(page.locator(".panel:has(#dname) .help")).toContainText("مطلوب، ليعرف المشرفون والجيران من أنت");
+  await expect(page.locator(".panel:has(#dname) .help")).toContainText("مطلوب، ليعرف أهل منزلك والمنظّمون من أنت");
 });
 
 const HLF_ALL_ON = Object.assign({}, CONFIG, { modules: Object.fromEntries(["events", "bookings", "pets", "cats", "community", "marketplace", "borrow"].map((m) => [m, { enabled: true }])) });

@@ -450,6 +450,13 @@ for (const lang of ["en", "ar"]) {
   });
 }
 
+// ---------- LGH: who sees the organizer's note and a resident's name ----------
+test("LGH: Help never says only the household sees an organizer's note, or that neighbours see your name, EN and AR @nobrowser", () => {
+  const all = JSON.stringify(H.text);
+  for (const untrue of ["only that household sees", "to your household and nobody else", "organizers and neighbours know who you are", "لا يراها إلا أهل ذلك المنزل", "المنظّمون والجيران من أنت"]) expect(all, untrue).not.toContain(untrue);
+  for (const now of ["Only they and the event's organizers see it.", "لا يراها إلا هم ومنظّمو الفعالية."]) expect(all, now).toContain(now);
+});
+
 // ---------- HLB UI review (Zeeshan 2026-12-19, every module on) ----------
 test("HLB review: notes at body size in ink; On this page on 5+ section pages; no See-also link in brackets; headings use the app's labels; one bottom button", async ({ page }) => {
   await open(page, "help/getting-started/");

@@ -66,7 +66,7 @@ Two readers, all 15 pages in full, English and Arabic, against the client code a
 | Community Cats | `cats/*.js`; `jc_module_admin_link_create`, `cat_vet_dates`, the protocol functions | a community admin adds a volunteer; hidden pages are seen by community admins too; Vet Due leaves out cats that are gone; coordinators also see their own access |
 | The Community | `community.js`, `report.js`; the place, parcel and info functions | "Not confirmed" also after two homes say it isn't open yet |
 | Organizer levels | `admin/core.js`, `admins.js`; `jc_assert_event_admin` | after the event closes a per-event admin can only read and download, for 5 days |
-| Organizers: run an event | `admin/events.js` | only a pick-one question sets a pin's colour or icon; no Move Pin for an event in one place |
+| Organizers: run an event | `admin/events.js` | only a pick-one question sets a pin's colour or icon; no Move Pin for an event in one place; the organizers see their own note on a sign-up too (missed by the reader, found by the evaluator) |
 | Organizers: Community | `admin/places.js`, `place-form.js`, `households.js`; the place functions | status and removal are under Edit, Set Status is for courts; Help keeps a section's usual name; a developer's place can't start as Open; the buttons for a place with no pin |
 
 The same wrong claim stood in the Privacy Policy (section 5) and the app's report form (`mk_report_who`): both corrected. Two more lines of the app corrected with their Help sentence: `pin_privacy`, `adm_su_note_help`.
@@ -108,3 +108,40 @@ Left as they are: a household's own limit on digest codes (5 a day) on top of th
 | Legal pages, Help pages, cards | REUSE, text only, one option added | FOLLOWED | the option: `commons/assets/blocks.js:153`, used at `commons/community/community.js:720`. Three lines of the app corrected with their Help sentence: `pin_privacy`, `adm_su_note_help`, `mk_report_who` |
 | Version bump | REUSE the same steps | FOLLOWED | `supabase/commons/migrations/20270109100000_lgh_consent_1_2.sql`, `commons/assets/api.js` `JC_CNS_VERSION`, `tests/sql/s106_lgh_consent_1_2.test.sql`, the rollback file |
 | Screens to match | every page → itself, only words change | FOLLOWED | no CSS in the diff; the card without homes: `tests/e2e/specs/frm-empty.spec.js` |
+
+## Evaluator
+### Round 1 — LGH, round 1 (final), 2027-01-01, HEAD 4b406ebe, contract 4b3a8d7c
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Versions 1.2 and 1.1, dated 1 January 2027, EN and AR, no placeholders, headings in order | PASS | `leg-pages.spec.js`: 17 tests passed in each browser project. A grep of `commons/legal` for placeholder markers found only a code comment about table syntax |
+| 2 | Policy holds every P1–P8 and H22 fact, EN and AR | PASS | `leg-pages` passes. I read both languages and found every fact. Retention periods match the SQL: 7, 8, 90 and 180 days, 12 and 24 months. The P and H lists have not changed since the contract was added |
+| 3 | Terms: the two phrases, and nothing untrue | PASS | `leg-pages` passes. The review has the section-by-section reading. I read the English in full and the Arabic up to section 18, and found nothing untrue |
+| 4 | Seven first-visit cards show the three agreed lines | FAIL | **An agreed line was changed with no re-agreement.** Agreed when the contract was added (`8df7c021`, `LAUNCH-legal-help.md`, Events 2): "An event's map shows the homes that signed up. Some events also show which are done for the night." Shown now: "When an event is held at homes, its map shows which signed up. Some also show which are done for the night." The Arabic changed too. Commit `16930778` changed the card and the agreed table together, and the contract has no `Re-agreed … #4` line. `frm-empty.spec.js` is green, but it can't show that the line is the agreed one. The other 20 lines match, button and tab names come from the app, and the homes-off card is correct |
+| 5 | H1–H22 done, or "no change needed" with a reason; names and links exist | PASS | The review lists every item with page and line. I found the named items in EN and AR Help. `hlp-help`, `hlp-links` and `hlf-help` pass in both browsers |
+| 6 | All Help pages in light and dark, EN and AR, at 390 px; handover from the iPhone app | PASS | I took 60 pictures (15 pages × 4) in WebKit and looked at all 30 contact sheets in `scratch: pics/`. Nothing is cut off, there are no raw keys and the direction is right. The Install page's tab row scrolls sideways with a fade. The review has its pictures note. The `hlf-help` handover tests pass |
+| 7 | Consent versions | PASS | `cns-consent` and `rcn` pass in both browsers. The rehearsal passed with `s106` (LG01–LG04) among its files. `JC_CNS_VERSION` is "2027-01-01" and the rows are published 2027-01-04 |
+| 8 | Migration and rollback touch only the consent versions | PASS | I read both files: one insert of two rows, and the rollback touches only `jc_legal_versions`. LG05 is in the passing rehearsal |
+| 9 | Rehearsal and full suites | PASS | Rehearsal: exit 0, "10331 checks passed: 106 test files", "REHEARSAL PASS". CI run 53179303835 is a success: `e2e` 3,151 passed and `e2e-webkit` 3,057 passed, with no failed, flaky or retried tests in the logs |
+| 10 | All 15 Help pages read against the app, nothing untrue, including who sees what | FAIL | **One sentence is untrue.** `commons/help/content-organizers.js:296` (Arabic at `:374`), on "Organizers: run an event": "Add a note only that household sees". The event's organizers see it too: `jc_admin_entries_list` returns `org_note`, and `commons/admin/events.js:146` shows it and `:335` puts it in the sign-ups download. This branch corrected the same claim in two other places (`adm_su_note_help`: "Only this household and the event's organizers see it", and the "Who sees what" page), so Help now contradicts itself. The review's entry for this page doesn't mention it. I found no other false statement |
+| 11 | Post-merge: live matches the repo | DEFERRED | Needs the live site and database after the merge |
+
+PASS 8 · FAIL 2 · DEFERRED 1 · HUMAN 0 · CI-LATER 0 → NOT READY
+
+What would have to be true to pass:
+- **Row 4:** the Events card shows the line that was agreed, or the new line is re-agreed on record for #4 with its wording in the contract.
+- **Row 10:** the organizer-note sentence says, in English and Arabic, who really sees the note.
+
+Notes that did not decide a verdict:
+- **Name wording:** Help says in three places that your name is required "so organizers and neighbours know who you are", while "Who sees what" says neighbours never see your name on the map or homes list. It copies the app's own `mh_name_help`, and the lines after it say exactly who sees the name, so I did not count it as false. It can mislead.
+- **Not pushed:** the PR head is still `f0fcee1f`; HEAD `4b406ebe` was not on GitHub when I checked. Only the contract and the review (both in `docs/`) differ between them, so the CI evidence counts for HEAD.
+- **Contract history:** no Check cell changed, no row was removed and no proof was weakened. The intent check PASS is on record for the hash as added (`5fc728cf`).
+- **Tests and CI setup:** no test was weakened, and the branch changes no workflow file.
+
+Proofs run (each once): `bash tests/sql/rehearse.sh supabase/commons/migrations/20270109100000_lgh_consent_1_2.sql`; `npx --no-install playwright test` on leg-pages, frm-empty, hlp-help, hlp-links, hlf-help, cns-consent and rcn (575 passed, both browser projects); 60 Help pictures; reading and grep checks · CI checks read: run 53179303835 on `f0fcee1f`: `e2e` success (788+788+788+787), `e2e-webkit` success (510+510+510+509+509+509); all other PR checks pass
+Possible flakes: none
+Re-agreed rows: none
+Disputes: none
+EVALUATOR: NOT READY head=4b406ebe2a4cf250435c4c700652cc3f7b1c808c contract=4b3a8d7c
+
+**Answered:** row 10: the sentence says who sees the note, English and Arabic. The note on name wording too: "so your household and the organizers know who you are", in three Help lines and the app's `mh_name_help`. A test holds both (`hlp-help`, "LGH: Help never says…"). Row 4: re-agreed in the contract. `hlp-help`, `home`, `admin-signups`, `hcr`, `frm-empty` after that, Chromium and WebKit: 544 passed.
