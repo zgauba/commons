@@ -143,7 +143,7 @@ test("a new place from a developer's listing says it stays Not confirmed, and ho
   await page.locator("#pl_group").selectOption("shops");
   await page.locator("#pl_kind").selectOption("shop");
   await page.locator("#pl_source").selectOption("developer");
-  await expect(page.locator("#plDev")).toContainText("starts as Not confirmed");
+  await expect(page.locator("#plDev")).toContainText("can't start as Open");
   await page.locator('input[name="plStatus"][value="open"]').check();
   await expect(page.locator("#plDev")).toContainText("This will be saved as Not confirmed, not Open");
   await page.locator("#plSave").click();

@@ -290,9 +290,13 @@ test("Villa 12 example: the contact line names the poster's home; the poster see
       home: { village: "ain-al-maha", type: "villa", building: null, number: "12" }, contact: "+971501112233" },
     { id: ID(6), kind: "free", category: "other", title: "Moving boxes", price: null, village: "ain-al-maha", created_at: "2026-12-12T08:00:00Z",
       home: { village: "ain-al-maha", type: "villa", building: null, number: "12" }, contact: "+971551112222", mine: true },
+    { id: ID(7), kind: "free", category: "other", title: "Plant pots", price: null, village: "ain-al-maha", created_at: "2026-12-12T08:00:00Z",
+      home: { village: "ain-al-maha", type: "villa", building: null, number: "12" }, contact: "+971501112233" },
   ] });
   const { calls } = await open(page, b, { q: "?listing=" + ID(5) });
   await expect(page.locator("#mkContact")).toHaveText("Message Villa 12 directly to agree the price and pickup.");
+  await page.goto("marketplace/?listing=" + ID(7));
+  await expect(page.locator("#mkContact")).toHaveText("Message Villa 12 directly to agree the pickup.");   // free: no price to agree
 
   page.on("dialog", (d) => d.accept());
   await page.goto("marketplace/?listing=" + ID(6));
@@ -385,8 +389,8 @@ test("Mine: every state of my own sales is said once, amber only where I'm neede
   ] }), { q: "?tab=mine" });
   await expect(page.locator("#mkMine li .ptbody")).toHaveText([
     "SofaAED 50OtherSold", "CotFreeOtherGiven away", "LampAED 50OtherClosed", "RugAED 50OtherExpired", "KnifeAED 50OtherRemoved by an admin",
-    "DeskAED 50OtherHidden: reported, waiting for an admin", "ChairAED 50OtherHidden until you answer: still available?"]);
-  await expect(page.locator("#mkMine .seenout")).toHaveText([/^Hidden: reported/, /^Hidden until you answer/]);
+    "DeskAED 50OtherHidden after a report or by an admin", "ChairAED 50OtherHidden until you answer: still available?"]);
+  await expect(page.locator("#mkMine .seenout")).toHaveText([/^Hidden after a report/, /^Hidden until you answer/]);
 });
 
 test("Mine: a slow \"for you\" read never wipes the success message (review M1)", async ({ page }) => {

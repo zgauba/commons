@@ -207,10 +207,10 @@ const setLang = (page, l) => page.addInitScript((x) => { try { localStorage.setI
 const RE1 = {
   en: { join: "Join code (residents)", community: "Community admin code", row: "Change the join code and the community admin code",
         bad: "That code didn't work.", scope: "Unknown code type.", home: "Have a community admin code?",
-        lock: "Enter your community admin code. It unlocks these tools on your account for 60 days. Event organizers and other helpers don't need a code: a community admin adds them by email." },
+        lock: "Enter your community admin code. It unlocks these tools on your account until you haven't used them for 60 days, or the code is changed. Event organizers and other helpers don't need a code: a community admin adds them by email." },
   ar: { join: "رمز الانضمام (السكان)", community: "رمز مشرف المجتمع", row: "تغيير رمز الانضمام ورمز مشرف المجتمع",
         bad: "هذا الرمز غير صحيح.", scope: "نوع رمز غير معروف.", home: "لديك رمز مشرف المجتمع؟",
-        lock: "أدخل رمز مشرف المجتمع. يفتح هذه الأدوات على حسابك لمدة 60 يوماً. لا يحتاج منظمو الفعاليات وغيرهم من المساعدين إلى رمز: يضيفهم مشرف المجتمع عبر البريد الإلكتروني." },
+        lock: "أدخل رمز مشرف المجتمع. يفتح هذه الأدوات على حسابك حتى تمرّ 60 يوماً دون استخدامها أو يتغير الرمز. لا يحتاج منظمو الفعاليات وغيرهم من المساعدين إلى رمز: يضيفهم مشرف المجتمع عبر البريد الإلكتروني." },
 };
 for (const lang of ["en", "ar"]) {
   const t = RE1[lang];
@@ -616,7 +616,7 @@ test("grant link: asks first (nothing on page load), says what the role sees, ac
   await expect(page.locator("h1")).toHaveText("Help Run an Event");
   await expect(page.locator(".acclist li")).toHaveCount(3);
   await expect(page.locator(".acclist")).toContainText("house number, map pin and answers");
-  await expect(page.locator(".acclist")).toContainText("5 days after the event closes");
+  await expect(page.locator(".acclist")).toContainText("Once the event closes you can only read and download its sign-ups, for 5 days.");
   expect(new URL(page.url()).search).toBe("");                             // token dropped from the URL
   expect(calls.some((c) => c.name === "jc_event_admin_accept")).toBe(false);
   await page.locator("#accYes").click();

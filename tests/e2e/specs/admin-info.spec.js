@@ -71,7 +71,7 @@ test("list: 30 pages disables Add", async ({ page }) => {
   await openInfo(page, b);
   await expect(titles(page)).toHaveCount(30);
   await expect(page.locator("#ciAdd")).toBeDisabled();
-  await expect(page.locator("#ciFull")).toHaveText("The limit is 30 pages. Hide or change one to make room.");
+  await expect(page.locator("#ciFull")).toHaveText("The limit is 30 pages, hidden ones included. To add something new, change a page you no longer need.");
 });
 
 test("list: module off line", async ({ page }) => {
@@ -369,7 +369,7 @@ test("TOO_MANY and a network failure keep the text", async ({ page }) => {
   await page.locator("#ci_title_en").fill("One more");
   b.st.saveFail = "TOO_MANY";
   await page.locator("#ciSave").click();
-  await expect(page.locator("#msg")).toHaveText("The limit is 30 pages. Hide or change one to make room.");
+  await expect(page.locator("#msg")).toHaveText("The limit is 30 pages, hidden ones included. To add something new, change a page you no longer need.");
   await expect(page.locator("#ci_title_en")).toHaveValue("One more");
   b.st.saveFail = null;
   let aborted = 0;

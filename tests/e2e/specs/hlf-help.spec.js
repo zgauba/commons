@@ -52,7 +52,9 @@ test("HLF: every map entry reaches a real page and section (EN + AR)", async ({ 
   const map = await page.evaluate(() => JC_HELP_PAGE);
   expect(Object.keys(map).sort()).toEqual(["admin", "borrow", "claim", "community", "court", "courts", "event", "events", "home", "hub",
     "homeapp", "join", "marketplace", "mkmine", "mkpost", "pet", "petedit", "pets", "pin", "reset", "signin", "start", "cats",
-    "adminlock", "catreport", "catvol", "catcoord", "cminfo", "loop", "catpub", "mkgroup", "terms", "account", "invite"].sort());
+    "adminlock", "catreport", "catvol", "catcoord", "cminfo", "loop", "catpub", "mkgroup", "terms", "account", "invite",
+    "orgevents", "orgnew", "orgsignups", "orgcommunity", "orgadmins", "orghomes", "orgcodes", "orgbanner", "orghealth", "orgnames", "orgmodules",
+    "orginfo", "orgplaces", "orgrequests", "orgfeedback", "orglog"].sort());
   for (const [key, target] of Object.entries(map)) {
     const url = await page.evaluate((k) => jcHelpUrl(k), key);
     expect(url, key).toMatch(re(target));
@@ -67,6 +69,33 @@ test("HLF: every map entry reaches a real page and section (EN + AR)", async ({ 
       await expect(page.locator("article.legal " + id), lang + " " + key).toBeVisible();
     }
   }
+});
+
+// every Organizer Tools screen and tab opens its own section; the rest (no section of their own) are named here, so a new screen must choose
+test("HLF: each Organizer Tools screen's ? opens its own section", async ({ page }) => {
+  await stubBackend(page, { rpc: adminBackend().rpc });
+  await signIn(page);
+  await page.goto("admin/");
+  await expect(page.locator("#code")).toBeVisible();
+  const seen = await page.evaluate(() => {
+    const at = (n) => JC_HELP_PAGE[admHelpKey(n)];
+    const out = Object.fromEntries(Object.keys(VIEWS).filter((n) => n !== "home").map((n) => [n, at(n)]));
+    ADM_TABS.forEach((t) => { admTab = t.key; out["tab:" + t.key] = at("home"); });
+    return out;
+  });
+  expect(Object.keys(seen).filter((n) => seen[n] === "organizers/").sort()).toEqual(["court", "courtday", "petadmin", "petsgroup", "tab:courts", "tab:pets"]);
+  expect(seen).toMatchObject({ lock: "organizers/#get-access", signups: "organizers/events/#sign-ups", households: "organizers/community/#households",
+    codes: "organizers/community/#codes", places: "organizers/community/#places", "tab:events": "organizers/events/", "tab:banner": "organizers/community/#announcement" });
+});
+
+test("HLF: an admin without the Events tab gets the ? of the tab they land on", async ({ page }) => {
+  await stubBackend(page, { rpc: adminBackend({ scopes: ["bookings"] }).rpc });
+  await signIn(page);
+  await page.goto("admin/");                                                  // no ?tab: the default, Events, isn't theirs
+  await expect(page.locator("#atab-courts")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/organizers\/$/);
+  await page.locator("#atab-community").click();
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/organizers\/community\/$/);
 });
 
 // ---------- row 4: no pop-up, no pop-up strings ----------
@@ -150,7 +179,7 @@ for (const lang of ["en", "ar"]) {
     }
     await at("Fix House Details", "getting-started/#claim-home", async () => { await page.goto("home/"); await page.locator("#toEdit").click(); await expect(page.locator("#number")).toBeVisible(); });
     await at("Organizer Tools: locked", "organizers/#get-access", async () => { await page.goto("admin/"); await expect(page.locator("#code")).toBeVisible(); });
-    await at("Organizer Tools: unlocked", "organizers/", async () => {
+    await at("Organizer Tools: unlocked", "organizers/events/", async () => {
       await page.locator("#code").fill("COMMUNITY-1"); await page.locator("#go").click();
       await expect(page.locator("#code")).toHaveCount(0); await expect(page.locator("#newEv")).toBeVisible();
     });
@@ -351,7 +380,7 @@ test("HLF: Help opens in a new tab, typed input not lost: new listing (after a r
   await page.locator("#newEv").click();
   await page.locator('[data-tpl="blank"]').click();
   await page.locator("#title_en").fill("Beach Clean");
-  await opensNewTab(page, "#jcHelpBtn", "organizers/");
+  await opensNewTab(page, "#jcHelpBtn", "organizers/events/#new-event");
   await expect(page.locator("#title_en")).toHaveValue("Beach Clean");
 });
 

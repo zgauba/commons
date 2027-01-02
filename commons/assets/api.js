@@ -947,7 +947,14 @@ var JC_HELP_PAGE = { events: "events/", event: "events/#map", courts: "bookings/
   signin: "getting-started/#sign-in", join: "getting-started/#code", reset: "getting-started/#forgot-password", admin: "organizers/",
   account: "getting-started/#account", invite: "home/#household",
   adminlock: "organizers/#get-access", catreport: "cats/#report-stray", catvol: "cats/#volunteers", catcoord: "cats/#coordinators",
-  cminfo: "community/#info", loop: "notifications/#turn-on", catpub: "cats/#what", mkgroup: "marketplace/#organizers" };
+  cminfo: "community/#info", loop: "notifications/#turn-on", catpub: "cats/#what", mkgroup: "marketplace/#organizers",
+  /* Organizer Tools: each screen opens its own section (admin/core.js admHelpKey) */
+  orgevents: "organizers/events/", orgnew: "organizers/events/#new-event", orgsignups: "organizers/events/#sign-ups",
+  orgcommunity: "organizers/community/", orgadmins: "organizers/community/#admins", orghomes: "organizers/community/#households",
+  orgcodes: "organizers/community/#codes", orgbanner: "organizers/community/#announcement", orghealth: "organizers/community/#health",
+  orgnames: "organizers/community/#section-names", orgmodules: "organizers/community/#modules", orginfo: "organizers/community/#info-pages",
+  orgplaces: "organizers/community/#places", orgrequests: "organizers/community/#requests", orgfeedback: "organizers/community/#feedback",
+  orglog: "organizers/community/#admin-log" };
 var JC_HELP_KEY = null;                    /* this screen's key; null = the Help index */
 function jcHelpPath(key){ return key && Object.prototype.hasOwnProperty.call(JC_HELP_PAGE, key) ? JC_HELP_PAGE[key] : ""; }
 /* the Help URL for a key, from wherever this page sits (found from this script's own address) */

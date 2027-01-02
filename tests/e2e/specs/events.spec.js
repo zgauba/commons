@@ -826,6 +826,8 @@ test("one-place: no home pin needed — sign up, 'is coming', spot pending then 
   await page.goto("events/?id=" + VENUE_ID + "&tab=mine");
   await page.locator("#toSignup").click();                                        // straight to the form, not the pin screen
   await expect(page).toHaveURL(/events\//);
+  await expect(page.locator("#form")).toContainText("Note for the organizers (optional)");   // neighbours never get a one-place event's notes
+  await expect(page.locator("#form")).toContainText("Only your household and the organizers see it.");
   await page.locator('[data-field="selling"][data-value="\\"food\\""]').click();
   await page.locator("#go").click();
   await expect(page.locator("#msg")).toHaveText("Saved.");

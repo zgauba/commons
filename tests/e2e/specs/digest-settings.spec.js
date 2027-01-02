@@ -80,9 +80,9 @@ test("row 1: switched off for the community, someone who still has one can turn 
 
 const WHEN = {
   en: ["Daily: every morning.", "Weekly: one morning a week, on a day we give you.", "It comes between 09:00 and 12:00.", "Nothing to say, no email.",
-    "Urgent things, like a missing pet or a cancelled booking, come as phone notifications, not here."],
+    "Don't wait for this email for urgent things, like a missing pet or a cancelled booking. Phone notifications tell you sooner, if you turn them on."],
   ar: ["يومي: كل صباح.", "أسبوعي: صباح واحد في الأسبوع، في يوم نحدده لك.", "يصل بين 09:00 و12:00.", "إذا لم يكن هناك جديد، فلا رسالة.",
-    "الأمور العاجلة، مثل حيوان مفقود أو حجز ملغى، تصل كإشعارات على الهاتف، لا هنا."],
+    "لا تنتظر هذه الرسالة في الأمور العاجلة، مثل حيوان مفقود أو حجز ملغى. إشعارات الهاتف تخبرك أسرع، إن فعّلتها."],
 };
 const SENDER = JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e",
   `const d = await import(${JSON.stringify("file://" + ROOT + "/supabase/commons/functions/jc-email-send/digest.ts")}); console.log(JSON.stringify({ en: d.TEXT.en.sections, ar: d.TEXT.ar.sections }))`],

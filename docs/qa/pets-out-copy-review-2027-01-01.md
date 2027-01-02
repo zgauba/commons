@@ -22,3 +22,27 @@ The app redraws correctly; the test now waits for it. Row 4's four bar tests, 25
 ## Manifest (2027-01-02)
 
 `docs/architecture.md`: #311's migration added. Live re-read: 121 migrations, newest `20270109100000`; 121 files in the repo.
+
+## Help and "?" texts checked against the app (2027-01-02)
+
+Zeeshan asked for the "?" help of every section, Events included. There are no help pop-ups: each "?" opens the Help site, so the
+check covered where each "?" lands and the help lines on the screens. Three read-only reviewers, one per group of sections; the main claims
+were then checked against the code and the live functions before any edit.
+
+- About 55 texts corrected, EN and AR (the diff of `commons/assets/strings/` lists them).
+- Organizer Tools: each screen's "?" opens its own Help section. Bookings and Pets screens have none, so they open the Organizers page.
+- New texts: the note on a one-place event (neighbours never get it), the residents' cat search (no old IDs), a free listing's contact
+  line (no price), and a message of its own for changing the join code (it takes nobody's access away).
+- Dropped: "the Privacy and Terms step has no Help link". It has one (`api.js`, `JC_HELP_PAGE.terms`).
+
+Code review (`code-reviewer`, working tree on `a39fa4f3`): 0 critical, 1 high, 2 medium. All fixed.
+
+| Severity | Finding | Done |
+|---|---|---|
+| High | 13 places in the tests still held the old wording | Updated |
+| Medium | An admin without the Events tab got the Events "?" until they tapped a tab | The "?" is set after the screen is drawn; test added in `hlf-help.spec.js` |
+| Medium | The photo confirmation left out community admins | Fixed, EN and AR |
+
+Not help texts, left out: the Admin Log shows the raw name of some actions (`admin_unlock`, `entry_withdraw` and others).
+
+Tests: the affected specs (digest settings, cats, marketplace, admin, community, metrics, help, events, photo rule), Chromium: 1,058 passed.

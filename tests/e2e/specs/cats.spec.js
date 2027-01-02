@@ -421,11 +421,11 @@ test("Protocols: a coordinator writes a page", async ({ page }) => {
 
   // hide (asked, in words that fit), show, move
   await page.locator(`[data-cihide="${pid(1)}"]`).click();
-  await expect(msg).toHaveText("Hidden. Only coordinators see it now.");
-  expect(asks.splice(0)).toEqual(['Hide "An injured cat (sample)"? Only coordinators will see it. You can show it again later.']);
+  await expect(msg).toHaveText("Hidden. Only coordinators and community admins see it now.");
+  expect(asks.splice(0)).toEqual(['Hide "An injured cat (sample)"? Only coordinators and community admins will see it. You can show it again later.']);
   await edit(1);
   await expect(page.locator("#ciLast")).toContainText("· hidden");
-  await expect(page.locator("#ciDanger")).toContainText("Only coordinators can see this page.");
+  await expect(page.locator("#ciDanger")).toContainText("Only coordinators and community admins can see this page.");
   await ours();
   await page.locator("#ciCancel").click();
   await page.locator(`[data-cihide="${pid(1)}"]`).click();
@@ -601,7 +601,7 @@ for (const [what, account] of [["now a volunteer", true], ["the account can't be
   await expect(page.locator("#ciList > li")).toHaveCount(4);
   scopes[0] = "cats_vol"; down = true;
   await page.locator(`[data-ciup="${pid(2)}"]`).click();
-  await expect(page.locator("#msg")).toHaveText("Only Cats coordinators can change this.");
+  await expect(page.locator("#msg")).toHaveText("Only Cats coordinators and community admins can change this.");
   await expect(page.locator("#view [role=tab]")).toHaveText(account ? ["Cats", "Activity", "Reports", "Map", "Protocols"] : ["Cats", "Map", "Protocols"]);
   await expect(page.locator("#caPro .setrow")).toHaveCount(account ? 3 : 2);
   await expect(page.locator("[data-programme]")).toHaveCount(account ? 1 : 0);
@@ -673,11 +673,11 @@ test("Protocols: a new version of the app while a page is written: the banner, n
 
 // contract row 18: the words around hiding and the map, the same for a page for everyone and for a Programme Only one
 const EDW = {
-  en: { ask: (t) => `Hide "${t}"? Only coordinators will see it. You can show it again later.`, hidden: "Hidden. Only coordinators see it now.", shown: "Shown again.",
-    panel: "Hide this page. Only coordinators will see it, and you can show it again later.", panelHidden: "Only coordinators can see this page.",
+  en: { ask: (t) => `Hide "${t}"? Only coordinators and community admins will see it. You can show it again later.`, hidden: "Hidden. Only coordinators and community admins see it now.", shown: "Shown again.",
+    panel: "Hide this page. Only coordinators and community admins will see it, and you can show it again later.", panelHidden: "Only coordinators and community admins can see this page.",
     map: "Move the map until the pin sits on the place. Directions lead there." },
-  ar: { ask: (t) => `إخفاء "${t}"؟ لن يراها إلا المنسّقون. يمكنك إظهارها لاحقاً.`, hidden: "أُخفيت. لا يراها الآن إلا المنسّقون.", shown: "ظهرت من جديد.",
-    panel: "أخفِ هذه الصفحة. لن يراها إلا المنسّقون، ويمكنك إظهارها لاحقاً.", panelHidden: "لا يرى هذه الصفحة إلا المنسّقون.",
+  ar: { ask: (t) => `إخفاء "${t}"؟ لن يراها إلا المنسّقون ومشرفو المجتمع. يمكنك إظهارها لاحقاً.`, hidden: "أُخفيت. لا يراها الآن إلا المنسّقون ومشرفو المجتمع.", shown: "ظهرت من جديد.",
+    panel: "أخفِ هذه الصفحة. لن يراها إلا المنسّقون ومشرفو المجتمع، ويمكنك إظهارها لاحقاً.", panelHidden: "لا يرى هذه الصفحة إلا المنسّقون ومشرفو المجتمع.",
     map: "حرّك الخريطة حتى يقع الدبوس على المكان. توصل الاتجاهات إليه." },
 };
 for (const lang of ["en", "ar"]) for (const [who, p] of [["everyone", PROTOCOLS[0]], ["the programme", PROTOCOLS[1]]]) test(`Protocols: the words on hiding and on the map, a page for ${who} (${lang})`, async ({ page }) => {
@@ -1028,6 +1028,7 @@ test("a resident sees the cats (resident view only), searches, opens a cat; neve
   await expect(page.locator(`[data-cat="${K2}"]`)).toContainText("C-002");             // no name: the Cat ID
   await expect(page.locator(`[data-cat="${K2}"]`)).toContainText("Missing");
   await expect(page.locator(`[data-cat="${K2}"] [data-prov]`)).toHaveText("Provisional ID");
+  await expect(page.locator("#caQ")).toHaveAttribute("placeholder", "Search name, Cat ID or coat");   // residents never get old IDs
   await page.locator("#caQ").fill("socks");
   await expect(page.locator(".ptcard")).toHaveCount(1);
   await page.locator("#caQ").fill("nothing like it");
@@ -1067,6 +1068,7 @@ test("a volunteer reads the full record (old ID, station, TNVR, history) but get
   await page.goto("cats/");
   await expect(page.locator("#caTab_cats")).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#caAddCat, [data-unmerge]")).toHaveCount(0);
+  await expect(page.locator("#caQ")).toHaveAttribute("placeholder", "Search name, Cat ID, old ID or coat");
   await page.locator("#caQ").fill("JB-07");                                                    // old ID is searchable
   await expect(page.locator("#caCats .ptcard")).toHaveCount(1);                                // (the missing group stays on top)
   await page.locator(`[data-cat="${K1}"]`).click();
@@ -2320,7 +2322,7 @@ test("UI review #9: the Activity help names residents' invoice view only to coor
   await signIn(page);
   await page.goto("cats/");
   await page.locator("#caTab_log").click();
-  await expect(page.locator("#caLogHelp")).toHaveText("Feeding visits, sightings and vet visits, newest first. Kept as the programme's history.");
+  await expect(page.locator("#caLogHelp")).toHaveText("Feeding visits, sightings, vet visits and road incidents, newest first. Kept as the programme's history.");
   await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/cats\/$/);   // HLF: the help sheet is gone; the ? links to Help
 });
 
@@ -2329,7 +2331,7 @@ test("UI review #9: a coordinator's Activity help adds what residents see", asyn
   await signIn(page);
   await page.goto("cats/");
   await page.locator("#caTab_log").click();
-  await expect(page.locator("#caLogHelp")).toContainText("Residents see only \"Vaccinated\" and invoices you choose to show them.");
+  await expect(page.locator("#caLogHelp")).toContainText("residents see only \"Vaccinated\", whether a cat is sterilised, invoices you choose to show them, and road incidents on the map");
 });
 
 // ---------- Cats UI review (2026-11-25) ----------

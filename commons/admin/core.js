@@ -310,6 +310,15 @@ function fail(e){
   }, function(){ scopes = []; adminEvents = []; show("lock"); showErr("NOT_ADMIN"); });
 }
 
+/* the "?": a screen (on home, a tab) → its key in JC_HELP_PAGE; anything else opens the Organizers page */
+var ADM_HELP = { lock: "adminlock", access: "adminlock", templates: "orgnew", editor: "orgnew", signups: "orgsignups", pinmove: "orgsignups",
+  admins: "orgadmins", households: "orghomes", hhpin: "orghomes", adminlog: "orglog", codes: "orgcodes", health: "orghealth",
+  names: "orgnames", modules: "orgmodules", infolist: "orginfo", infoedit: "orginfo", infopin: "orginfo",
+  places: "orgplaces", placeedit: "orgplaces", placepin: "orgplaces", placecourt: "orgplaces", placeimport: "orgplaces",
+  requests: "orgrequests", feedback: "orgfeedback" };
+var ADM_TAB_HELP = { events: "orgevents", community: "orgcommunity", banner: "orgbanner" };
+function admHelpKey(name){ return (name === "home" ? ADM_TAB_HELP[admTab] : ADM_HELP[name]) || "admin"; }
+
 function show(name){
   current = name;
   newCode = null;         /* only rotate() draws the code, once (review PR #26) */
@@ -330,9 +339,9 @@ function show(name){
        /* UI review #5: the event editor and its template picker get the top-bar back, same as Cancel */
        : name === "editor" ? function(){ if (el("save") && el("save").disabled) return; ed = null; show("home"); }   /* never mid-save */
        : name === "templates" ? function(){ show("home"); } : null, "back");
-  jcHelp(name === "lock" ? "adminlock" : "admin");
   var refocus = jcFocusKeep();
   VIEWS[name]();
+  jcHelp(admHelpKey(current));   /* after the view: home may have picked another tab, and a view may have sent us elsewhere */
   refocus();
 }
 

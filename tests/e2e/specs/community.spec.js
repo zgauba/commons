@@ -57,9 +57,9 @@ test("parcel hint: Map note + Homes foot, EN / AR", async ({ page }) => {
   await expect(page.locator("#cmMapNote")).toHaveText(/^Got a parcel for another home\? Find it here and get directions\./);
   await page.locator("#cmTab_homes").click();
   const foot = page.locator("#cmHomesFoot");
-  await expect(foot).toHaveText("Got a parcel for another home? Search its number, then tap Directions. Can't find a home? It may not have joined Commons yet. Only homes are listed, never who lives there.");
+  await expect(foot).toHaveText("Got a parcel for another home? Search its number, then tap Directions, or I Have Their Parcel if you can't take it over. Can't find a home? It may not have joined Commons yet. Only homes are listed, never who lives there.");
   await page.locator("#langBtn").click();
-  await expect(foot).toHaveText(/^وصلك طرد لمنزل آخر؟ ابحث برقمه، ثم اضغط الاتجاهات\./);
+  await expect(foot).toHaveText(/^وصلك طرد لمنزل آخر؟ ابحث برقمه، ثم اضغط «الاتجاهات»، أو «لديّ طرد لهم»/);
   await expect(foot).toContainText("ولا يظهر من يسكنها أبداً");
   await page.locator("#cmTab_map").click();
   await expect(page.locator("#cmMapNote")).toHaveText(/^وصلك طرد لمنزل آخر؟ ابحث عنه هنا واحصل على الاتجاهات\./);
@@ -201,7 +201,7 @@ test("show on map opens the popup", async ({ page }) => {
 });
 
 test("empty directory", async ({ page }) => {
-  const EMPTY = "Homes show up here once they join Commons and set their pin. Tell your neighbours about Commons so theirs appear too.";   // FRM-a: the member's home is pinned → no button
+  const EMPTY = "Homes show up here once they join Commons, and on the map once they set their pin. Tell your neighbours about Commons so theirs appear too.";   // FRM-a: the member's home is pinned → no button
   await open(page, { homes: [] });
   await expect(page.locator("#cmEmpty")).toHaveText(EMPTY);
   await expect(page.locator("#cmMap")).toHaveCount(0);
