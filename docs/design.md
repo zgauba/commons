@@ -562,6 +562,15 @@ Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` sinc
 | Markup | `jcRichToolbar(textarea, preview)` + `jcRich(src)` (`rich.js`); `.rich`, `.richpreview` |
 | Use / Don't | Event descriptions. Stored as plain markers, rendered by `jcRich` |
 
+### Diagram in a page (HTD)
+| | |
+|---|---|
+| Status | **Module only** (Community Cats → Protocols: `cats/diagrams.js`, CSS in `cats.css`) |
+| Markup | A line of its own in the page's text, `[[diagram:records]]` · `log` · `tnvr` · `merge`. `jcRich` asks `jcDiagram(name)` → `figure.dgm > figcaption` + real lists and text, never a picture |
+| Variants / states | On a page without `diagrams.js`, inside a sentence, or with an unknown name, the line stays plain text |
+| Accessibility | All words are text in reading order; arrows are `aria-hidden` and mirror in Arabic |
+| Use / Don't | At the top of a How To page, the text stays below it. The words come from the strings pack (`ca_dg_`), and from the app's own label where it has one (log types, TNVR stages). Nothing in it looks tappable: no fill, no chevron |
+
 ### Info list, page and editor (CC-8b, CC-8c)
 | | |
 |---|---|

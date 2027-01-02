@@ -28,6 +28,8 @@ function jcRich(src){
   lines.forEach(function(l){
     var m;
     if (/^\s*$/.test(l)) { flushPara(); flushList(); return; }
+    /* a line of its own, [[diagram:name]]: drawn by the page that has diagrams (cats/diagrams.js), plain text anywhere else */
+    if ((m = l.match(/^\s*\[\[diagram:([a-z]+)\]\]\s*$/)) && typeof jcDiagram === "function" && (m = jcDiagram(m[1]))) { flushPara(); flushList(); out.push(m); return; }
     if ((m = l.match(/^\s*##\s+(.*)$/))) { flushPara(); flushList(); out.push("<h3>" + inline(m[1]) + "</h3>"); return; }
     if ((m = l.match(/^\s*[-•*]\s+(.*)$/))) return item("ul", m[1]);
     if ((m = l.match(/^\s*[0-9٠-٩]+[.)]\s+(.*)$/))) return item("ol", m[1]);

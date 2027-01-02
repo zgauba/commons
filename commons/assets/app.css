@@ -483,7 +483,7 @@ html[lang="en"] #langBtn{font-size:16px; padding-bottom:4px}   /* ع's tail hang
    moved here from home.css on its 2nd use (the Events list's Kinds of Events). .tap: each row is a button with an
    end-side chevron (mirrored in Arabic), at least 44 px tall. */
 .explain{background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:4px 14px}
-.explain ul{list-style:none; margin:0; padding:0}
+.explain ul, .dgm ul, .dgm ol{list-style:none; margin:0; padding:0}
 .explain li{display:flex; gap:12px; align-items:flex-start; padding:11px 0; font-size:14px; line-height:1.45}
 .explain li + li{border-top:1px solid var(--jc-line)}
 .explain .ico{color:var(--jc-accent); flex:0 0 auto}
