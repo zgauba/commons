@@ -545,6 +545,7 @@ Object.assign(JC_HELP.text, {
             ["Or use “Stop These Emails” at the end of any digest.", [
               "It opens a small page that works without signing in.",
               "Nothing changes until you tap the button there." ]],
+            "If your mail app shows its own Unsubscribe button, usually near the sender's name, that stops it too.",
             "If an email comes back, is reported as spam, or your address changes, the digest pauses. A new code starts it again." ]] ] }
       ],
       related: ["install", "home", "events"]
@@ -690,6 +691,7 @@ Object.assign(JC_HELP.text, {
             ["أو استخدم «أوقف هذه الرسائل» في آخر أي ملخص.", [
               "يفتح صفحة صغيرة تعمل من دون تسجيل الدخول.",
               "لا يتغير شيء حتى تضغط الزر هناك." ]],
+            "إن أظهر تطبيق بريدك زر إلغاء الاشتراك الخاص به، وعادةً ما يكون قرب اسم المرسل، فهو يوقفه أيضاً.",
             "إذا تعذّر تسليم رسالة، أو أُبلغ عنها كرسالة مزعجة، أو تغيّر عنوانك، يتوقف الملخص مؤقتاً. ويعيده رمز جديد." ]] ] }
       ],
       related: ["install", "home", "events"]

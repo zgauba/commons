@@ -141,7 +141,7 @@ test("DIG: Help says how to turn the digest on, what is in it and how to stop it
     for (const k of ["daily", "weekly", "hours", "none", "urgent"]) expect(text, `${l} ${k}`).toContain(`["say","dig_when_${k}"]`);
     expect(words, "the email page's own word").toContain(`"${stop}"`);
     expect(text).toContain(stop);
-    expect(text, "the mail app's own button waits for its proof (LAUNCH-legal-help.md)").not.toMatch(/Unsubscribe|إلغاء الاشتراك/);
+    expect(text, "the mail app's own button stops it too (proved live 2027-01-02)").toContain(l === "en" ? "its own Unsubscribe button" : "زر إلغاء الاشتراك الخاص به");
     const rows = H.text.home[l].sections.find((x) => x.id === "app").b.flat(3).filter((x) => /^\{\{\w+\}\}:/.test(x)).map((x) => x.match(/\w+/)[0]);
     expect(rows.slice(0, 2), "its own row, right under Notifications").toEqual(["wp_title", "dig_title"]);
   }

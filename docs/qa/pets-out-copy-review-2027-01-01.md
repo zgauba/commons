@@ -43,6 +43,12 @@ Code review (`code-reviewer`, working tree on `a39fa4f3`): 0 critical, 1 high, 2
 | Medium | An admin without the Events tab got the Events "?" until they tapped a tab | The "?" is set after the screen is drawn; test added in `hlf-help.spec.js` |
 | Medium | The photo confirmation left out community admins | Fixed, EN and AR |
 
-Not help texts, left out: the Admin Log shows the raw name of some actions (`admin_unlock`, `entry_withdraw` and others).
+Admin Log: 19 actions showed their code name (`admin_unlock`, `entry_withdraw` and others). All named, EN and AR; a test reads the actions from the migrations.
 
 Tests: the affected specs (digest settings, cats, marketplace, admin, community, metrics, help, events, photo rule), Chromium: 1,058 passed.
+
+## Digest trial finished (2027-01-02)
+
+The morning run sent 1 email by itself (09:01 to 09:02, 0 failed). The mail app's own Unsubscribe removed the reader in Commons, and the
+contact at the sending service went minutes later. Then: switched off in `e2e`, sending hold back on, 0 readers, 0 contacts, no alarms.
+Help now names the mail app's Unsubscribe, EN and AR.

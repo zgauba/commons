@@ -135,7 +135,7 @@ Checked for MCO (2026-12-31): the switch is only for a super admin and no card n
 **Before it is published**
 
 1. ~~The date~~: 1 January 2027, in both pages and both drafts.
-2. **The mail app's own Unsubscribe.** Not written in Help: it waits for the live proof (DIG-d). When it is proved, add one line to Notifications → Email Digest, EN and AR, and lift the check in `hlp-help.spec.js` ("DIG: Help says how…").
+2. **The mail app's own Unsubscribe.** Done 2027-01-02: proved live (the morning run sent 1 email by itself at 09:02, the mail app's Unsubscribe removed the reader in Commons and at the sending service), and the line is in Notifications → Email Digest, EN and AR.
 3. **The injured-cat page in Jubail's Protocols**, before residents see the Cats card.
 4. ~~Every Help page looked at~~ in light and dark, EN and AR: done 2027-01-01.
 
@@ -150,7 +150,7 @@ Checked for MCO (2026-12-31): the switch is only for a super admin and no card n
 
 **Left out, and why**
 
-- Help: the mail app's Unsubscribe (above); App Health's digest rows (for the person who runs Commons only); what the vet form asks for next (the form says it itself).
+- Help: App Health's digest rows (for the person who runs Commons only); what the vet form asks for next (the form says it itself).
 - Policy: a daily total of 1 could point to someone who knows who was notified (too fine for the page; the policy doesn't say "anonymous"); Mailtrap may scan an email it flags for abuse (its own terms).
 
 **Mailtrap, read 2027-01-01** (its terms, privacy policy and DPA, in effect since 26 November 2026): emails and logs are deleted within 30 days at most (3 on our plan), server logs within 30 days, backups up to 90 days after that.

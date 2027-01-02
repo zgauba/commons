@@ -1313,3 +1313,21 @@ test("R8F Events editor: toolbar names, full axe check, description keeps the jo
   await expect(page.locator("#msg")).toHaveText("Saved as a draft. Residents can't see it until you publish it.");
   expect(calls.filter((c) => c.name === "jc_admin_event_save").pop().args.p_fields.description_en).toBe(text);
 });
+
+// the Admin Log never shows a code name: every action the database writes (read from the migrations) has one, EN and AR
+test("Admin Log: every logged action has a readable name, EN and AR", { tag: "@nobrowser" }, () => {
+  const fs = require("fs"), path = require("path");
+  const { ROOT, loadStrings } = require("./strings-load");
+  const read = (dir, ext) => fs.readdirSync(dir).filter((f) => f.endsWith(ext)).map((f) => fs.readFileSync(path.join(dir, f), "utf8")).join("\n");
+  const sql = read(path.join(ROOT, "../supabase/commons/migrations"), ".sql");
+  const logged = new Set([...sql.matchAll(/jc_admin_log_add\(\s*[\w.]+\s*,\s*'([a-z_]+)'/g)].map((m) => m[1]));
+  expect(logged.size).toBeGreaterThan(50);
+  const js = read(path.join(ROOT, "admin"), ".js");
+  const maps = [...js.matchAll(/(?:var LOG_KEYS = |Object\.assign\(LOG_KEYS, )\{([\s\S]*?)\}/g)].map((m) => m[1]).join("\n");
+  const named = new Set([...maps.matchAll(/([a-z_]+): "y"/g), ...js.matchAll(/LOG_KEYS\.([a-z_]+) = "y"/g)].map((m) => m[1]));
+  const S = loadStrings();
+  for (const a of logged) {
+    expect.soft(named.has(a), `${a} is in LOG_KEYS`).toBe(true);
+    for (const l of ["en", "ar"]) expect.soft(S[l]["adm_log_" + a], `${a} ${l}`).toBeTruthy();
+  }
+});
