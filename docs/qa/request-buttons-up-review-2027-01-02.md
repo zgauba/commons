@@ -15,6 +15,11 @@ Look-and-feel change with button code: pictures, affected specs, one `code-revie
 
 The review read the code before these two fixes, which touch a test and a Help line only.
 
+## Found by GitHub's first full run
+
+`button-case.spec.js`: `#caProFirst` has no label string, because its words are a page's stored title. Listed with the other stored-text
+buttons in `button-labels.js`. Test list only, the app is unchanged.
+
 ## Looked at
 
 Community Cats for a resident at 390 and 320 px, EN and AR: the two buttons side by side, labels on one line, nothing touching.
