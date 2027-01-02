@@ -60,6 +60,16 @@ test("a diagram uses the app's own names for what to log and for the TNVR stages
   await expect(page.locator(".dgsteps > li b")).toHaveText(["Needs TNVR", "Booked", "Captured", "At the clinic", "Returned"]);
 });
 
+test("the arrows follow the diagram's own direction, also in the editor's Arabic preview while the app is in English", async ({ page }) => {
+  await open(page);
+  await page.locator(`[data-page="${pid(2)}"]`).click();
+  const turned = () => page.locator(".dggo").first().evaluate((n) => getComputedStyle(n).transform);
+  await page.locator("#cmPageBody").evaluate((n) => { n.dir = "rtl"; });
+  expect(await turned()).toBe("none");
+  await page.locator("figure.dgm").evaluate((n) => { n.dir = "rtl"; });
+  expect(await turned()).toContain("matrix(-1");
+});
+
 test("inside a sentence, or with a name there is no diagram for, the line stays text", async ({ page }) => {
   await open(page);
   await page.locator(`[data-page="${pid(5)}"]`).click();

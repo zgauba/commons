@@ -31,6 +31,13 @@ Four diagrams, drawn from a `[[diagram:name]]` line in a page's text. Looked at:
 Found in the pictures and fixed: the log types touched the edge of their box. `diagrams.spec.js` now checks that words keep clear of it.
 Affected specs (Cats, The Community, Events, theme, a11y, buttons): 914 passed, and the two label checks above, since fixed.
 
+`code-reviewer` on the diagrams commit: 0 critical, 0 high, 0 medium, 2 low, both only in the editor's preview.
+
+| Severity | Finding | Disposition |
+|---|---|---|
+| Low | With the app in English, the arrows in the Arabic preview pointed the wrong way | Fixed: they follow the diagram's own direction; checked in `diagrams.spec.js` |
+| Low | The Arabic preview shows the diagram in the app's language | Left: readers get their own language; only an editor sees it |
+
 ## Supabase Auth limits
 
 `docs/architecture.md` records the three limits Zeeshan raised on 2027-01-02.

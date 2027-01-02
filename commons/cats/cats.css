@@ -55,7 +55,7 @@
 .dgthen{display:flex; align-items:center; gap:10px; margin:0; padding:8px 14px; color:var(--jc-good); font-size:13px; font-weight:700}
 .dgdown, .dggo{flex:0 0 auto}
 .dggo{color:var(--jc-muted)}
-[dir="rtl"] .dggo{transform:scaleX(-1)}
+.dgm[dir="rtl"] .dggo{transform:scaleX(-1)}
 .dgm .dgrows{padding:0 12px}   /* over the shared list rule's 0 */
 .dgrows li{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 0}
 .dgrows li + li, .dgask li + li{border-top:1px solid var(--jc-line)}
