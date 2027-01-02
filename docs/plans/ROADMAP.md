@@ -1311,7 +1311,8 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
 
 ### R8 — Launch gate (last)
 From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
-- **Protocols in Jubail** (CC-8): after Cats is switched on and before residents are invited, enter the programme's pages, then open the "injured cat" page as a resident and try its button.
+- **Protocols in Jubail** (CC-8): after Cats is switched on and before residents are invited, enter the programme's pages, then open the "injured cat" page as a resident and try its button. **2027-01-02:** the page is in Jubail as a **draft** with [brackets] for the number, hours, backup, clinic and cost; Zeeshan is asking the coordinators. Fill every bracket and take out the draft line before residents are invited.
+- ✓ **Admin Log: plain names for every action** (2027-01-02, #312): 19 actions showed their code name; `admin.spec.js` now checks every action the migrations log.
 - **Privacy Policy, Terms and Help, all in one go, the last thing before launch** (Zeeshan 2026-12-29): work through `docs/plans/LAUNCH-legal-help.md`. Must be live before residents are invited: it names Mailtrap, which sends password resets since 2026-12-29.
 - **The "New to …?" cards, checked for every module, at the very end** (Zeeshan 2026-12-31): once the last feature is in, read each card (Events, Bookings, Marketplace, Borrow, Pets, Community Cats, The Community) against the finished module, English and Arabic, and update what it says and the buttons and tabs it names. List and what is known so far: `docs/plans/LAUNCH-legal-help.md`, "New to …? cards".
 - **Make Commons private, before launch** (Zeeshan 2027-01-01: "i would still go private before launch as I do not want live code in public"; first decided 2026-11-26). **When:** after the last feature and the legal and Help update have merged, before any resident is invited. Until then the repo stays public: tests are free there, and the last week of December used about 5 times a private month's free minutes. **No spend** (Zeeshan 2026-12-17): no GitHub Pro, no paid overage.
@@ -1364,7 +1365,7 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
     data kind, breach-response plan; accept Supabase's and Resend's data processing agreements.
   - **Rights:** account deletion exists; data export by email request at launch (self-service later).
   - Re-check uaelegislation.gov.ae for the PDPL Executive Regulations and the Child Digital Safety resolutions before
-    launch.
+    launch. **Age (Zeeshan 2027-01-02):** with no official platform classification yet, the join tick box is the age check for now: "I am 18 or over" (#312).
   - **Re-check the Privacy Policy and Terms before launch; if the text changes, update Last updated** (the pages carry "Last updated: 18 December 2026" and apply from publication; no fixed in-force date, Zeeshan 2026-12-18). Since B5 (#185): Privacy Policy **1.1**, "Last updated: 23 December 2026" (25 December since TAP's wording correction, no new consent version); Terms 1.0 (18 December).
   - ✓ **Re-consent prompt for existing members + an in-app notice when the policy changes: done 2026-12-24** (B5 option A, Zeeshan 2026-12-23). Before it, members were asked only at join / home claim / invite accept, so existing testers holding 2026-12-18 were not prompted for 1.1. Planned 2026-12-23 (`docs/plans/RCN-plan.md`): RCN-a DB ✓ applied live 2026-12-23 (zgauba/commons#195, `20261224100000`) → RCN-b app ✓ merged 2026-12-24 (#200; follow-up #201).
 - Native Arabic review (strings; **Haq al Laila wording + design by an Emirati speaker**).

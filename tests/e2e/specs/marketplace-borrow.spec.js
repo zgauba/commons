@@ -384,14 +384,14 @@ test("Mine: every state of my own Borrow items is said once, amber only where I'
     mine(38, "Net", { hidden: true, loan: { id: LOAN(3), home: V40 } }),   // two at once: both are said
   ] }), { q: "?tab=mine" });
   await expect(page.locator("#mkMine li .ptbody")).toHaveText(["LadderLent to Villa 40Other", "DrillLentOther", "TentOtherPaused",
-    "SawOtherHidden: reported, waiting for an admin", "CotOtherHidden until you answer: still lending?", "PumpOtherClosed", "BikeOtherRemoved by an admin",
-    "NetLent to Villa 40OtherHidden: reported, waiting for an admin"]);
-  await expect(page.locator("#mkMine .seenout")).toHaveText([/^Hidden: reported/, /^Hidden until you answer/, /^Hidden: reported/]);
+    "SawOtherHidden after a report or by an admin", "CotOtherHidden until you answer: still lending?", "PumpOtherClosed", "BikeOtherRemoved by an admin",
+    "NetLent to Villa 40OtherHidden after a report or by an admin"]);
+  await expect(page.locator("#mkMine .seenout")).toHaveText([/^Hidden after a report/, /^Hidden until you answer/, /^Hidden after a report/]);
 });
 
 test("Mine with nothing borrowed says so, and offers Lend Something", async ({ page }) => {
   await open(page, both(), { q: "?tab=mine" });
-  await expect(page.locator("#mkBMine")).toHaveText("Things you borrow from neighbours show up here, with the date to return them. Tap See What's to Borrow to find something.");   // FRM-a
+  await expect(page.locator("#mkBMine")).toHaveText("Things you borrow from neighbours show up here, with the return date if there is one. Tap See What's to Borrow to find something.");   // FRM-a
   await expect(page.locator("#mkPostB")).toHaveText("Lend Something");
 });
 

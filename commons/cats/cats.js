@@ -534,7 +534,7 @@ function catsHtml(d, programme){
       '<ul class="ptgrid wide" id="caMissing">' + missing.map(function(c){ return catCard(c); }).join("") + '</ul>' : '') +
     (due.length ? '<h2 class="group" id="caVetDueHead">' + esc(jcT("ca_vd_h")) + '</h2>' +
       '<ul class="ptgrid wide" id="caVetDue">' + due.map(function(c){ return catCard(c, vetDatesText(vetDates(c, true))); }).join("") + '</ul>' : '') +
-    (catsList(d).length ? jcSearchHtml({ id: "caQ", placeholder: jcT("ca_search"), value: catQ }) : '') +
+    (catsList(d).length ? jcSearchHtml({ id: "caQ", placeholder: jcT(programme ? "ca_search" : "ca_search_res"), value: catQ }) : '') +
     '<div id="caCats">' + catsListHtml(d) + '</div>' +
     (gone.length ? '<h2 class="group">' + esc(jcT("ca_merged_h")) + '</h2>' + gone.map(function(c){
       return '<div class="panel caMergedRow" data-merged="' + esc(c.id) + '"><p><b dir="auto">' + esc(c.code + (c.name ? " · " + c.name : "")) + '</b> · ' +

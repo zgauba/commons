@@ -547,8 +547,8 @@ function renderForm(){
         '<input type="text" data-text="' + esc(k) + '" maxlength="' + esc(spec.max || 200) + '"></label>';
     }
   });
-  html += '<label class="field">' + esc(jcT("ev_note")) + '<textarea id="note" maxlength="280"></textarea></label>' +
-    '<p class="help">' + esc(jcT("ev_note_help")) + '</p>' +
+  html += '<label class="field">' + esc(jcT(isVenue(ev) ? "ev_note_venue" : "ev_note")) + '<textarea id="note" maxlength="280"></textarea></label>' +
+    '<p class="help">' + esc(jcT(isVenue(ev) ? "ev_note_venue_help" : "ev_note_help")) + '</p>' +
     '<button class="btn" id="go" type="submit">' + esc(jcT("ev_save")) + '</button>' +
     '<button class="btn ghost" id="cancel" type="button">' + esc(jcT("ev_cancel")) + '</button></form>';
   el("body").innerHTML = html;

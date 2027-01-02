@@ -147,7 +147,7 @@ function closeEvent(){
 }
 
 function rotate(scope, b){
-  if (!window.confirm(jcFmt("adm_rotate_confirm", { s: jcT("adm_code_" + scope) }))) return;
+  if (!window.confirm(jcT(scope === "join" ? "adm_rotate_confirm_join" : "adm_rotate_confirm"))) return;
   b.disabled = true;
   rpc("jc_admin_code_rotate", { p_scope: scope }).then(function(r){
     current = "codes";

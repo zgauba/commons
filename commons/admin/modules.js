@@ -46,6 +46,11 @@ var LOG_KEYS = { home_edit: "y", home_pin_set: "y", home_suppress: "y" /* old ro
   cat_import: "y", cat_import_undo: "y", facility_import: "y",
   /* CMP-c: what an organizer did with a neighbour's report, and a court's status set by hand */
   place_check: "y", court_status: "y",
+  /* every action the database logs has a name here (admin.spec.js reads the migrations) */
+  admin_unlock: "y", admin_roles_give: "y", admin_step_down: "y", entry_live_set: "y", entry_withdraw: "y",
+  booking_name_clear: "y", pet_missing: "y", market_group_set: "y", stray_report_close: "y", cat_save: "y",
+  cat_photo: "y", cat_merge: "y", cat_unmerge: "y", cat_report_close: "y", cat_sighting_link: "y",
+  cat_log_hide: "y", cat_problem_solve: "y", cat_incident_edit: "y", cat_vet_add: "y",
   /* LAD */
   admin_account_delete: "y" };
 /* the homes list, well-formed rows only (a null row would throw while drawing) */

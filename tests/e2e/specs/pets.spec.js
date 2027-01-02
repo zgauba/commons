@@ -259,7 +259,7 @@ test("my own pet seen out on its own: amber box on every tab, the report on Sigh
   await expect(page.locator("#ptSeenOut")).toHaveCount(0);
   // my other pet, never reported: Sightings says what will land there
   await page.goto("pets/?pet=" + XID("b2") + "&show=sightings");
-  await expect(page.locator("#ptSightings")).toHaveText("If neighbours see Tom out on their own, their reports show here. Only your household sees them.");
+  await expect(page.locator("#ptSightings")).toHaveText("If neighbours see Tom out on their own, their reports show here. Only your household and the community's pet admins see them.");
   await expect(page.locator("#ptSeenOut")).toHaveCount(0);
 });
 

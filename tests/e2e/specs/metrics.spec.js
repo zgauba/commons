@@ -275,7 +275,7 @@ test.describe("row 11: the owner's Platform Metrics screen", () => {
       for (const part of await inside.all()) await expect(part).toBeVisible();
     }
     await expect(folds.first().locator("li")).toHaveCount(3);                 // 21 days: three weeks
-    await expect(folds.first().locator("li").first()).toContainText("35 this week · 44 this month");
+    await expect(folds.first().locator("li").first()).toContainText("35 in 7 days · 44 in 30 days");
     expect(named(calls, "jc_platform_metrics")).toHaveLength(1);
     expect(named(calls, "jc_push_numbers")).toHaveLength(1);
 
@@ -285,7 +285,7 @@ test.describe("row 11: the owner's Platform Metrics screen", () => {
     await expect(page.locator(".care li", { hasText: "End-to-End Test" }).first()).toContainText("test community");
     await expect(page.locator(".care li", { hasText: "Jubail Commons" }).first()).toContainText(pc("31 of 124 homes · 25%"));
     // Active users: the latest day, as the server counted it
-    expect(await box("#metActive")).toEqual([["20", "Active today"], ["35", "Active this week"], ["44", "Active this month"]]);
+    expect(await box("#metActive")).toEqual([["20", "Active in 1 day"], ["35", "Active in 7 days"], ["44", "Active in 30 days"]]);
     // Retention: 14 of 20 and 6 of 12; months not reached are dashes
     const oct = page.locator(".care li", { hasText: "Oct 2026 · 20 joined" });
     await expect(oct).toContainText(pc("Month 1: 70%"));

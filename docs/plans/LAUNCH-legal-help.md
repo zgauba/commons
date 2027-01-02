@@ -20,7 +20,7 @@
 | P7 | What happens when a community admin removes someone: their membership goes at once, with their name, settings, activity days, roles, home, digest choice and any request to join a home; their Marketplace and Borrow items close. Their sign-in (email and password) stays until it hasn't been used for 30 days, with the record of what they agreed to and their phone's registration; nothing is sent to it. They can delete it themselves from the join screen. Feedback, pet sightings and reports they sent stay for their usual time | `RMV-contract.md`, the table under "What changes" | RMV |
 | P8 | Microchip numbers of community cats, where the programme types one: kept with the cat, seen by coordinators and community admins only. A chip can be registered to an owner elsewhere; Commons keeps no owner | CC-9 |
 
-**Mailtrap's region: Global** (settled 2027-01-01: our server is `live.smtp.mailtrap.io`; an EU account uses `live.smtp.eu.mailtrap.io`, docs.mailtrap.io/account-and-organization/data-regions). So P1 names Railsware Products Studio LLC, United States. **Still to do:** read Mailtrap's own privacy policy and terms (the addresses tried on 2026-12-29 answered "not found").
+**Mailtrap's region: Global** (settled 2027-01-01: our server is `live.smtp.mailtrap.io`; an EU account uses `live.smtp.eu.mailtrap.io`, docs.mailtrap.io/account-and-organization/data-regions). So P1 names Railsware Products Studio LLC, United States. Mailtrap's own privacy policy and terms were read on 2027-01-02 (effective 26 November 2026): they match what our policy says, and the data agreement applies by accepting the terms, so there is nothing to sign.
 
 **Version:** section 12 of the policy says people are told in the app before a new company handles their data. So this becomes version **1.2** with a new "Last updated" date, and members agree again once through the existing screen (`JC_CNS_VERSION` plus one `jc_legal_versions` row, rehearsed as in `B5-consent-contract.md`). Mailtrap started before that notice; only testers are affected, which is why P1 must be done before residents are invited.
 
@@ -135,7 +135,7 @@ Checked for MCO (2026-12-31): the switch is only for a super admin and no card n
 **Before it is published**
 
 1. ~~The date~~: 1 January 2027, in both pages and both drafts.
-2. **The mail app's own Unsubscribe.** Not written in Help: it waits for the live proof (DIG-d). When it is proved, add one line to Notifications → Email Digest, EN and AR, and lift the check in `hlp-help.spec.js` ("DIG: Help says how…").
+2. **The mail app's own Unsubscribe.** Done 2027-01-02: proved live (the morning run sent 1 email by itself at 09:02, the mail app's Unsubscribe removed the reader in Commons and at the sending service), and the line is in Notifications → Email Digest, EN and AR.
 3. **The injured-cat page in Jubail's Protocols**, before residents see the Cats card.
 4. ~~Every Help page looked at~~ in light and dark, EN and AR: done 2027-01-01.
 
@@ -150,7 +150,7 @@ Checked for MCO (2026-12-31): the switch is only for a super admin and no card n
 
 **Left out, and why**
 
-- Help: the mail app's Unsubscribe (above); App Health's digest rows (for the person who runs Commons only); what the vet form asks for next (the form says it itself).
+- Help: App Health's digest rows (for the person who runs Commons only); what the vet form asks for next (the form says it itself).
 - Policy: a daily total of 1 could point to someone who knows who was notified (too fine for the page; the policy doesn't say "anonymous"); Mailtrap may scan an email it flags for abuse (its own terms).
 
 **Mailtrap, read 2027-01-01** (its terms, privacy policy and DPA, in effect since 26 November 2026): emails and logs are deleted within 30 days at most (3 on our plan), server logs within 30 days, backups up to 90 days after that.

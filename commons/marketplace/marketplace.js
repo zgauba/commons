@@ -354,7 +354,7 @@ var VIEWS = {
     else {
       /* D6 (positive copy): who to message, then the button. The link is set as an attribute below. */
       var home = homeLabel(l.home);
-      b += contactHtml(l, jcFmt("mk_contact", { h: home || jcT("mk_f_from") })) + reportHtml(l);
+      b += contactHtml(l, jcFmt(l.kind === "free" ? "mk_contact_free" : "mk_contact", { h: home || jcT("mk_f_from") })) + reportHtml(l);
     }
     el("view").innerHTML = h + '<div id="mkPage" class="jcstack">' + b + '</div>';
     var wa = el("mkWa");

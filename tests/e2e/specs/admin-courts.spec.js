@@ -191,7 +191,7 @@ test("village (NF-1): Whole community or a delivered village; only a change is s
   expect(opts[0]).toBe("Whole community");
   expect(opts).toContain("Ain Al Maha");
   await expect(page.locator("#ct_village").locator("xpath=following-sibling::*[1]|../following-sibling::p[1]").first())
-    .toContainText("Everyone in the community can book it.");
+    .toContainText("It's open to everyone in the community.");
   await page.locator("#ct_village").selectOption("ain-al-maha");
   await page.locator("#ctSave").click();
   await expect(page.locator("#msg")).toContainText("Saved as a draft.");
@@ -238,7 +238,7 @@ test("publish / unpublish / retire ask first and say what bookings they cancel",
   let asked = "";
   page.once("dialog", (d) => { asked = d.message(); d.dismiss(); });
   await page.locator('[data-ct="published"][data-id="c1"]').click();
-  await expect.poll(() => asked).toBe("Publish Court 1? Residents will see it and can book it.");
+  await expect.poll(() => asked).toBe("Publish Court 1? Residents will see it.");
   expect(calls.some((c) => c.name === "jc_admin_facility_status")).toBe(false);   // dismissed = nothing sent
 
   page.once("dialog", (d) => { asked = d.message(); d.accept(); });

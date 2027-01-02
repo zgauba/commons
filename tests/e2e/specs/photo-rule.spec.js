@@ -49,7 +49,7 @@ const SCREENS = [
     keeps: { en: ["Up to 4 photos", "Residents of the community see them."], ar: ["حتى 4 صور", "يراها سكان المجتمع."] } },
   { name: "cat-report", file: "cats/report.js", url: "cats/", taps: ["#rpOpen"], stub: () => ({ rpc: catsRpc() }),
     box: "#rpPhotoBox", input: "#rpPhotoIn", help: "#rpPhotoHelp", done: "#rpPhotoNew",
-    keeps: { en: ["Only you, the Cats coordinators and"], ar: ["لا يراها إلا أنت ومنسّقو القطط"] } },
+    keeps: { en: ["Only you, the Cats coordinators, community admins and"], ar: ["لا يراها إلا أنت ومنسّقو القطط"] } },
   { name: "marketplace", file: "marketplace/marketplace.js", url: "marketplace/", taps: ["#mkPost", "#mkKind-sale"], stub: market,
     box: "#mkPhotoBox", input: "#mkPhotoIn", help: "#mkPhotoHelp", done: ".mkphoto img", whole: MK_HELP,
     keeps: { en: ["their location data removed before they're sent."], ar: ["وتُزال بيانات موقعها قبل إرسالها."] } },

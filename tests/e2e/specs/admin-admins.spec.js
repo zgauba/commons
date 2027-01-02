@@ -278,7 +278,10 @@ test("changing a code says who loses access and that invited admins keep theirs"
   let asked = "";
   page.once("dialog", (d) => { asked = d.message(); d.dismiss(); });
   await page.locator('[data-rotate="community"]').click();
-  await expect.poll(() => asked).toContain("everyone who unlocked with it loses access. Admins added by email or invite keep theirs.");
+  await expect.poll(() => asked).toContain("everyone else who unlocked with it loses access. Admins added by email or invite keep theirs.");
+  page.once("dialog", (d) => { asked = d.message(); d.dismiss(); });
+  await page.locator('[data-rotate="join"]').click();                     // the join code unlocks nothing: nobody loses access
+  await expect.poll(() => asked).toBe("Change the join code? The old one stops working now. Everyone who already joined stays.");
 });
 
 // axe on the two new screens, EN + AR (serious / critical only, as a11y.spec.js)

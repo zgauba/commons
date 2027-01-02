@@ -135,7 +135,7 @@ test("a resident reports a stray cat from the Cats tab: no species, a place is e
   await expect(page.locator("h1")).toHaveText("Report a stray cat");
   await expect(page.locator("#rpOther")).toContainText("Stray dog or another animal");
   await expect(page.locator("[data-rsp]")).toHaveCount(0);                    // D1: no species choice
-  await expect(page.locator("#rpPrivacy")).toContainText("Cats coordinators see this report");
+  await expect(page.locator("#rpPrivacy")).toContainText("Cats coordinators and community admins see this report");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/cc7b-report-form-en.png", fullPage: true });
   await expect(page.locator("#rpPhotoWho")).toContainText("as a new cat");    // security M2: "add", never "match"
   await page.locator("#rpSend").click();
@@ -336,7 +336,7 @@ test("HV2b: the report form says volunteers see the open report, never your home
   await page.locator("#rpPlace").fill("Beach path");
   await page.locator("#rpPhotoIn").setInputFiles(await photo(page));
   await page.locator("#rpSend").click();
-  await expect(page.locator("#rpC1")).toHaveText("The Cats coordinators and volunteers will see your photo.");
+  await expect(page.locator("#rpC1")).toHaveText("The Cats coordinators, volunteers and community admins will see your photo.");
   await page.evaluate(() => { localStorage.setItem("jc_lang", "ar"); });
   await page.reload();
   await page.locator("#rpOpen").click();
@@ -346,7 +346,7 @@ test("HV2b: the report form says volunteers see the open report, never your home
   await page.locator("#rpPlace").fill("Beach path");
   await page.locator("#rpPhotoIn").setInputFiles(await photo(page));
   await page.locator("#rpSend").click();
-  await expect(page.locator("#rpC1")).toHaveText("سيرى منسّقو القطط ومتطوعوها صورتك.");
+  await expect(page.locator("#rpC1")).toHaveText("سيرى منسّقو القطط ومتطوعوها ومشرفو المجتمع صورتك.");
 });
 
 test("Arabic: the report form and the Reports tab", async ({ page }) => {
@@ -391,7 +391,7 @@ test("WhatsApp number: only when ticked; 00971 → +971; the help names the Cats
   await page.locator("#rpPlace").fill("Gate 2");
   await expect(page.locator("#rpPhone")).toHaveCount(0);
   await page.locator("#rpWa").check();
-  await expect(page.locator("#rpWaHelp")).toContainText("Only the Cats coordinators see your number");
+  await expect(page.locator("#rpWaHelp")).toContainText("Only the Cats coordinators and community admins see your number");
   await page.locator("#rpPhone").fill("00971 (50) 123-4567");
   await page.locator("#rpSend").click();
   await expect(page.locator("h1")).toHaveText("Thanks for reporting");
