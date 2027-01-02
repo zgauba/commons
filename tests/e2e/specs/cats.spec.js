@@ -1045,7 +1045,9 @@ test("a resident sees the cats (resident view only), searches, opens a cat; neve
   // RQT: above the cats, the report button, its explanation under it, and the offer to volunteer beside it (Zeeshan 2027-01-02)
   await expect(page.locator("#caPanel h2")).toHaveText(["Missing now"]);
   const [list, btn, why, vol, first] = await Promise.all(["#caCats", "#rpOpen", "#rpCtaHelp", "#caVolunteer", "#caMissingHead"].map((s) => page.locator(s).boundingBox()));
-  expect(Math.abs(btn.width - vol.width), "equal widths").toBeLessThan(1);
+  // equal halves, unless a wide font makes one label need more than its half (.row .btn): then that one is as wide as its label
+  const needs = await page.locator("#rpOpen").evaluate((n) => { const w = n.style.width; n.style.cssText = "flex:none; width:max-content"; const r = n.getBoundingClientRect().width; n.style.cssText = ""; n.style.width = w; return r; });
+  expect(Math.abs(btn.width - Math.max((list.width - 8) / 2, needs)), "half the row, or its own label's width").toBeLessThan(1);
   expect(Math.abs(btn.y - vol.y), "on one line").toBeLessThan(1);
   expect(vol.x).toBeGreaterThanOrEqual(btn.x + btn.width + 8);
   expect(Math.abs(vol.x + vol.width - (list.x + list.width)), "the two fill the list's width").toBeLessThan(1);

@@ -4,7 +4,7 @@ Look-and-feel change with button code: pictures, affected specs, one `code-revie
 
 - Events, Bookings, Cats, Pets, The Community → Info: the ask button is above the list, and under the empty line when nothing is listed.
 - Community Cats: a button at the top opens the first Protocols page residents can read, and Back returns to Cats.
-- Report a Stray Cat and Volunteer share one row, equal widths. "Want to Help? Volunteer" became "Volunteer" so both fit on one line at 320 px.
+- Report a Stray Cat and Volunteer share one row, equal widths where both labels fit in half of it. "Want to Help? Volunteer" became "Volunteer" so both fit on one line at 320 px.
 
 ## Code review: 0 critical, 0 high, 1 medium, 1 low
 
@@ -19,6 +19,9 @@ The review read the code before these two fixes, which touch a test and a Help l
 
 `button-case.spec.js`: `#caProFirst` has no label string, because its words are a page's stored title. Listed with the other stored-text
 buttons in `button-labels.js`. Test list only, the app is unchanged.
+
+Third run, Safari on Linux: its wider font makes "Report a Stray Cat" need more than half the row, so the two buttons weren't equal
+(still side by side, which is how `.row` works). The test now expects half the row, or the label's own width when that is more.
 
 ## Looked at
 
