@@ -1402,7 +1402,7 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
   not available on Free: risk accepted 2026-12-18, see BKP decisions),
   Auth rate limits raised for the invite burst, Site URL + redirect allowlist for commons.ae.
 - **Manual verification run** (synthesis S6, KG 11 + KG 15) — two-tab concurrency (rate-limit lock, event-admin
-  link cap + accept vs close, capacity at the last place — **this one before the first capacity event**),
+  link cap + accept vs close, ~~capacity at the last place~~ ✓ 2027-01-02, with the same court slot: `tests/sql/probes/last_place_two_sessions.sh`, 20 homes at the same instant, 10 rounds each, always exactly one got it),
   Storage smoke test with a real sign-in, real-iPhone pass (editor dates, Save as an app), `curl -sI` framing
   headers on commons.ae, every Arabic string still marked DRAFT reviewed. Each line ticked with date + who.
 - **HDR: header lockup + module tiles** (Zeeshan 2026-12-21; mockup https://claude.ai/artifact/QNVkqMPc9vvV291tbgs3Mu)  ·  ✓ done 2026-12-22 (HDR-c #161, HDR-a #163 applied live, HDR-b #164, clean-up #166)  ·  data (per-community place-name setting) + app  ·  pre-launch  ·  planned 2026-12-21: `docs/plans/HDR-plan.md`, contract `docs/plans/HDR-contract.md`. Split: **HDR-a** place-name setting per community (migration via `/db-rehearse`), **HDR-b** header lockup, headings and icons, **HDR-c** hub tiles and bottom bar. Decided:
