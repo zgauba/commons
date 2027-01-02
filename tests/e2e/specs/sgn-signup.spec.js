@@ -214,9 +214,9 @@ test("row 4d: an existing member with a pinned home signs in: no counter, no ste
 // ---------- row 5: the Create Your Account form copy ----------
 for (const [lang, L] of [
   ["en", { email: "Email*", pw: "Password (8+ characters)*", name: "Your name*", req: "*Required",
-           box: "I have read the Privacy Policy and agree to the Terms of Use" }],
+           box: "I am 18 or over. I have read the Privacy Policy and agree to the Terms of Use" }],
   ["ar", { email: "البريد الإلكتروني*", pw: "كلمة المرور (8 أحرف على الأقل)*", name: "اسمك*", req: "*مطلوب",
-           box: "قرأت سياسة الخصوصية وأوافق على شروط الاستخدام" }],
+           box: "عمري 18 عاماً أو أكثر. قرأت سياسة الخصوصية وأوافق على شروط الاستخدام" }],
 ]) {
   test(`row 5 (${lang}): every field starred, *Required last in the form, no name explanation, the short box`, async ({ page }) => {
     await sgnBackend(page, {}, {}, lang === "ar" ? "ar" : undefined);

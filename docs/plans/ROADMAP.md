@@ -1365,7 +1365,7 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
     data kind, breach-response plan; accept Supabase's and Resend's data processing agreements.
   - **Rights:** account deletion exists; data export by email request at launch (self-service later).
   - Re-check uaelegislation.gov.ae for the PDPL Executive Regulations and the Child Digital Safety resolutions before
-    launch.
+    launch. **Age (Zeeshan 2027-01-02):** with no official platform classification yet, the join tick box is the age check for now: "I am 18 or over" (#312).
   - **Re-check the Privacy Policy and Terms before launch; if the text changes, update Last updated** (the pages carry "Last updated: 18 December 2026" and apply from publication; no fixed in-force date, Zeeshan 2026-12-18). Since B5 (#185): Privacy Policy **1.1**, "Last updated: 23 December 2026" (25 December since TAP's wording correction, no new consent version); Terms 1.0 (18 December).
   - ✓ **Re-consent prompt for existing members + an in-app notice when the policy changes: done 2026-12-24** (B5 option A, Zeeshan 2026-12-23). Before it, members were asked only at join / home claim / invite accept, so existing testers holding 2026-12-18 were not prompted for 1.1. Planned 2026-12-23 (`docs/plans/RCN-plan.md`): RCN-a DB ✓ applied live 2026-12-23 (zgauba/commons#195, `20261224100000`) → RCN-b app ✓ merged 2026-12-24 (#200; follow-up #201).
 - Native Arabic review (strings; **Haq al Laila wording + design by an Emirati speaker**).

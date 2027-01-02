@@ -52,3 +52,8 @@ Tests: the affected specs (digest settings, cats, marketplace, admin, community,
 The morning run sent 1 email by itself (09:01 to 09:02, 0 failed). The mail app's own Unsubscribe removed the reader in Commons, and the
 contact at the sending service went minutes later. Then: switched off in `e2e`, sending hold back on, 0 readers, 0 contacts, no alarms.
 Help now names the mail app's Unsubscribe, EN and AR.
+
+## 18 or over on the join tick box (2027-01-02, Zeeshan)
+
+The required box now starts "I am 18 or over." (EN, AR; also where members agree again). The Terms already said it, so their version is unchanged.
+Held by `cns-consent`, `rcn` and `sgn-signup`. Help › Getting started says the same.

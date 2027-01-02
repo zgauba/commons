@@ -25,7 +25,7 @@ Object.assign(JC_HELP.text, {
               "Your name. It is required so your household and the organizers know who you are." ]],
             ["Your household, the organizers and the people in a programme you join can see your name.", [
               "See also: [[privacy]]." ]],
-            "Tick the box to say you have read the {{leg_privacy_title}} and agree to the {{leg_terms_title}}.",
+            "Tick the box to say you are 18 or over, have read the {{leg_privacy_title}} and agree to the {{leg_terms_title}}.",
             "Tap {{join_create_btn}}.",
             "Next: claim your home, then pin it on the map." ]],
           ["note", "One email belongs to one community at a time. If yours is in another one, Commons offers {{elsewhere_other}}."] ] },
@@ -106,7 +106,7 @@ Object.assign(JC_HELP.text, {
               "اسمك. الاسم مطلوب ليعرف أهل منزلك والمنظّمون من أنت." ]],
             ["يرى اسمك أهل منزلك والمنظّمون والمشاركون في أي برنامج تنضم إليه.", [
               "انظر أيضاً: [[privacy]]." ]],
-            "ضع علامة في المربع لتؤكد أنك قرأت {{leg_privacy_title}} وتوافق على {{leg_terms_title}}.",
+            "ضع علامة في المربع لتؤكد أن عمرك 18 عاماً أو أكثر، وأنك قرأت {{leg_privacy_title}} وتوافق على {{leg_terms_title}}.",
             "اضغط {{join_create_btn}}.",
             "بعدها: سجّل منزلك، ثم ثبّته على الخريطة." ]],
           ["note", "البريد الواحد ينتمي إلى مجتمع واحد في كل مرة. إن كان بريدك في مجتمع آخر فسيعرض كومنز {{elsewhere_other}}."] ] },

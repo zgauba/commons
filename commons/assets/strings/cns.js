@@ -2,7 +2,7 @@
    EN in the first object, the AR twin in the second. Contract docs/plans/CNS-contract.md; copy simplified in SGN (docs/plans/SGN-contract.md). The join box's two links
    reuse leg_privacy_title / leg_terms_title (strings/leg.js). */
 Object.assign(JC_STRINGS.en, {
-  cns_join_before: "I have read the ",
+  cns_join_before: "I am 18 or over. I have read the ",
   cns_join_mid: " and agree to the ",
   cns_home_ack: "I understand that neighbours will see my house number on the community map",
   err_CNS_JOIN_REQUIRED: "Please tick the box to continue.",
@@ -18,7 +18,7 @@ Object.assign(JC_STRINGS.en, {
   rcn_review: "Review and Agree"
 });
 Object.assign(JC_STRINGS.ar, {
-  cns_join_before: "قرأت ",
+  cns_join_before: "عمري 18 عاماً أو أكثر. قرأت ",
   cns_join_mid: " وأوافق على ",
   cns_home_ack: "أفهم أن الجيران سيرون رقم منزلي على خريطة المجتمع",
   err_CNS_JOIN_REQUIRED: "يرجى وضع علامة في المربع للمتابعة.",

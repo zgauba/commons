@@ -17,7 +17,7 @@ const T = {
   en: {
     title: "We've updated our terms",
     news: "Our Privacy Policy and Terms of Use have changed. You can read them using the links below before you agree.",
-    box: "I have read the Privacy Policy and agree to the Terms of Use",
+    box: "I am 18 or over. I have read the Privacy Policy and agree to the Terms of Use",
     agree: "Agree and Continue", signOut: "Sign out", del: "Don't agree? You can delete your account", later: "Later",
     tick: "Please tick the box to continue.",
     update: "A new version is ready. Tap to refresh.",
@@ -26,7 +26,7 @@ const T = {
   ar: {
     title: "حدّثنا شروطنا",
     news: "تغيّرت سياسة الخصوصية وشروط الاستخدام. يمكنك قراءتها من الروابط أدناه قبل أن توافق.",
-    box: "قرأت سياسة الخصوصية وأوافق على شروط الاستخدام",
+    box: "عمري 18 عاماً أو أكثر. قرأت سياسة الخصوصية وأوافق على شروط الاستخدام",
     agree: "أوافق وأتابع", signOut: "سجّل الخروج", del: "لا توافق؟ يمكنك حذف حسابك", later: "لاحقًا",
     tick: "يرجى وضع علامة في المربع للمتابعة.",
     update: "نسخة جديدة من كومنز جاهزة. اضغط للتحديث.",
