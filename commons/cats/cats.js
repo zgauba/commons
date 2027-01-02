@@ -220,7 +220,12 @@ function drawStations(){
    read those offers in Organizer Tools → Requests */
 function volHtml(){
   return '<h2 class="group" id="caVolH">' + esc(jcT("fbr_reason_cats_volunteer")) + '</h2><p class="help">' + esc(jcT("fbr_ca_volunteer_help")) + '</p>' +
-    '<div class="row"><button class="btn ghost" type="button" id="caVolunteer"' + (busy ? ' disabled' : '') + '>' + esc(jcT("fbr_ca_volunteer")) + '</button></div>';
+    '<div class="row">' + volBtnHtml() + '</div>';
+}
+function volBtnHtml(){ return '<button class="btn ghost" type="button" id="caVolunteer"' + (busy ? ' disabled' : '') + '>' + esc(jcT("fbr_ca_volunteer")) + '</button>'; }
+/* RQT: a resident's two asks above the list of cats */
+function askHtml(){
+  return repBtnHtml(volBtnHtml());
 }
 function reqLinkHtml(){ return '<p class="help" id="caRequests"><a href="../admin/?open=requests">' + esc(jcT("fbr_ca_requests")) + '</a></p>'; }
 
@@ -248,7 +253,8 @@ var VIEWS = {
     if (tab === "protocols") body = prTabHtml();                                     /* CC-8c, protocols.js */
     else if (!prog) {
       var pub = stationsOf(places);
-      body = tab === "cats" ? catsHtml(pubCats, false) + repCtaHtml() + volHtml()
+      var listed = !!pubCats && live(pubCats).length > 0;
+      body = tab === "cats" ? catsHtml(pubCats, false, listed ? askHtml() : "") + repCtaHtml(listed) + (listed ? '' : volHtml())
         : '<p class="help">' + esc(jcT("ca_public_help")) + '</p>' +
           (pub.length && typeof L !== "undefined" ? mapCtlHtml() : '') +                  /* IM-4: Stations · Incidents */
           stationsBlock(places, pub, [], false, "frm_ca_stations");
@@ -523,12 +529,12 @@ function catsListHtml(d){
   return hit.length ? '<ul class="ptgrid">' + hit.map(function(c){ return catCard(c); }).join("") + '</ul>'
     : rest.length ? '<p class="help" id="caCatsNone">' + esc(jcT("ca_cats_nomatch")) + '</p>' : '';
 }
-function catsHtml(d, programme){
+function catsHtml(d, programme, ask){
   if (!d) return '';
   var gone = programme && canEditCats() ? catsList(d).filter(merged) : [], off = busy ? ' disabled' : '';
   var missing = live(d).filter(function(c){ return c.status === "missing"; }), due = vetDueCats(d);
   /* Pets' list order: the urgent group, then search, then the cards (design.md §3) */
-  return '<p class="help">' + esc(jcT("ca_cats_help")) + '</p>' +
+  return '<p class="help">' + esc(jcT("ca_cats_help")) + '</p>' + prAskHtml() + (ask || '') +
     (programme && canEditCats() ? '<div class="acts"><button class="btn" type="button" id="caAddCat"' + off + '>' + esc(jcT("ca_add_cat")) + '</button></div>' : '') +
     (missing.length ? '<h2 class="group" id="caMissingHead">' + esc(jcT("ca_missing_h")) + '</h2>' +
       '<ul class="ptgrid wide" id="caMissing">' + missing.map(function(c){ return catCard(c); }).join("") + '</ul>' : '') +
@@ -554,6 +560,8 @@ function wireCats(d){
   var q = el("caQ");
   if (q) q.addEventListener("input", function(){ catQ = q.value; el("caCats").innerHTML = catsListHtml(d); wireCatList(el("caCats")); });
   on("caAddCat", function(){ openCatEditor(null); });
+  prAskWire();
+  if (!pr.err) prWant();
   each("[data-unmerge]", function(b){
     var c = catFind(reg, b.dataset.unmerge);
     if (c && window.confirm(jcFmt("ca_unmerge_q", { c: c.code }))) save("jc_cat_unmerge", { p_cat: c.id }, "ca_unmerged");

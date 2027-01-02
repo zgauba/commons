@@ -8,6 +8,7 @@
 var pr = { pages: null, err: null, seq: 0, busy: false, resident: false, noWrite: false, refused: null };
 /* resident: the server says no longer in the programme. noWrite: it refused a write or the editor's list. refused: the code to say on the tab, until another tab or a page is opened */
 var prId = null;                      /* the open page */
+var prFromCats = false;               /* the open page was opened by the button on the Cats tab: Back goes there */
 var prFrom = null;                    /* the form the reader came from: { view, y } — its draft waits in report.js / log.js / incident.js */
 
 function prProgramme(){ return inProgramme() && !pr.resident; }
@@ -42,7 +43,8 @@ function prLostRole(e){
   if (!form) {
     prog = null; reg = null; places = null;
     state.me.admin_scopes = scopes().filter(function(s){ return ["cats", "cats_vol", "community"].indexOf(s) < 0; });
-    tab = "protocols"; show("home");
+    if (current !== "home" || tab !== "cats") tab = "protocols";      /* RQT: on the Cats tab, its button asked: stay there */
+    show("home");
   } else if (!prForm(current)) show("protocols");
   if (!e) { if (!form) load().then(function(){ if (current === "home") draw(); }); return; }
   rpc("jc_me_get").then(function(me){ return hObj(me) && Array.isArray(me.admin_scopes) && me.admin_scopes.indexOf("cats_vol") >= 0; }, function(){ return false; }).then(function(volunteer){
@@ -56,7 +58,27 @@ function prLostRole(e){
 }
 function prArrived(){
   if (prForm(current)) return prLineShow();             /* only the line: the form isn't redrawn under someone typing */
+  if (current === "home" && tab === "cats") return prAskFill();      /* only the button: the search isn't redrawn either */
   if (current === "protocols" || (current === "home" && tab === "protocols")) draw();
+}
+
+/* ---------- the button on the Cats tab (RQT, Zeeshan 2027-01-02: "Found an injured cat?" at the top) ---------- */
+/* the first page residents can read, by its own name: the coordinators choose it with the order in Edit Pages. Its space is
+   kept while the pages are asked for; no such page, or they couldn't be loaded: no button */
+function prFirst(){ return (pr.pages || []).filter(function(p){ return p.audience !== "programme" && p.hidden !== true; })[0]; }
+function prAskBtn(){
+  var p = prFirst(), wait = !pr.pages && !pr.err;
+  if (!p && !wait) return "";
+  return '<button class="btn wide' + (p ? '' : ' caProOff') + '" type="button" id="caProFirst" dir="auto">' + (p ? esc(jcInfoText(p, "title")) : '&nbsp;') + '</button>';
+}
+function prAskHtml(){ return '<div id="caProAsk">' + prAskBtn() + '</div>'; }
+function prAskFill(){ var n = el("caProAsk"); if (n) { n.innerHTML = prAskBtn(); prAskWire(); } }
+function prAskWire(){
+  on("caProFirst", function(){
+    var p = prFirst();
+    if (!p || busy) return;
+    prId = p.id; prFromCats = true; pr.refused = null; show("protocol"); prTop();
+  });
 }
 
 /* ---------- the list ---------- */
@@ -77,7 +99,7 @@ function prListHtml(){
 function prWireList(){
   if (!pr.pages && !pr.err) prLoad();
   on("caProRetry", function(){ prLoad(); draw(); });
-  each("#caPro [data-page]", function(b){ prId = b.dataset.page; pr.refused = null; show("protocol"); prTop(); });
+  each("#caPro [data-page]", function(b){ prId = b.dataset.page; prFromCats = false; pr.refused = null; show("protocol"); prTop(); });
 }
 function prTop(){ try { window.scrollTo(0, 0); } catch(e){} }
 function prTabHtml(){
@@ -129,9 +151,9 @@ var PR_VIEWS = {
   },
   protocol: function(){
     var p = (pr.pages || []).filter(function(x){ return x.id === prId; })[0];
-    function out(){ prId = null; if (!prFrom) tab = "protocols"; show(prFrom ? "protocols" : "home"); }
+    function out(){ prId = null; if (!prFrom) tab = prFromCats ? "cats" : "protocols"; prFromCats = false; show(prFrom ? "protocols" : "home"); }
     if (!p) return out();
-    jcBack(out, "ca_pr_back");
+    jcBack(out, prFromCats ? "ca_rp_back" : "ca_pr_back");
     el("view").innerHTML = prHold() + jcInfoPageHtml(p, "ca_pr_updated", cfg, prLabels) + msgBox();
     jcInfoFillRows(p);
   },

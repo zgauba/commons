@@ -177,11 +177,15 @@ function repDoneView(){
   on("rpToCats", function(){ repDone = null; tab = "cats"; show("home"); });
 }
 
-/* the Cats tab's foot: the button + My reports (everyone: residents and the programme alike) */
-function repCtaHtml(){
-  return '<button class="btn ghost wide" type="button" id="rpOpen"' + (busy ? ' disabled' : '') + '>' + esc(jcT("ca_rp_cta")) + '</button>' +
-    '<p class="help" id="rpCtaHelp">' + esc(jcT("ca_rp_cta_help")) + '</p>' +
-    '<div class="jcstack" id="rpMineBox">' + myRepsHtml() + '</div>';
+/* Report a Stray Cat + My reports. Residents with cats listed: the button is above the list (cats.js askHtml, RQT) and only
+   My reports stays at the foot (mineOnly); the programme, and an empty list, keep both at the foot */
+function repCtaHtml(mineOnly){
+  return (mineOnly ? '' : repBtnHtml()) + '<div class="jcstack" id="rpMineBox">' + myRepsHtml() + '</div>';
+}
+/* beside: another button for the same row (the residents' Volunteer, RQT) */
+function repBtnHtml(beside){
+  return '<div class="row"><button class="btn ghost" type="button" id="rpOpen"' + (busy ? ' disabled' : '') + '>' + esc(jcT("ca_rp_cta")) + '</button>' + (beside || '') + '</div>' +
+    '<p class="help" id="rpCtaHelp">' + esc(jcT("ca_rp_cta_help")) + '</p>';
 }
 function wireRepCta(){ on("rpOpen", function(){ openReport(); }); wireMyReps(); }
 function loadMyReps(){

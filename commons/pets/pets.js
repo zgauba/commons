@@ -584,17 +584,18 @@ var VIEWS = {
         return '<p class="help" id="ptList" role="status">' + esc(ptQ.trim() && rest.length ? jcFmt("pt_no_match", { q: ptQ.trim() })
                                                            : jcT("pt_none_filter")) + '</p>';
       };
+      /* CC-7b/7c: stray cats are reported on the Cats page (nothing to report there while Cats is off). RQT: above the list */
+      var stray = jcModuleOn(cfg, "cats") ? '<div class="row"><a class="btn ghost" id="rpOpen" href="../cats/?report=1">' + esc(jcT("ca_rp_cta")) + '</a></div>' +
+        '<p class="help" id="rpCtaHelp">' + esc(jcT("pt_rp_cats_help")) + '</p>' : '';
       body = (missing.length ? '<h2 class="group" id="ptMissingHead">' + esc(jcT("pt_missing_now")) + '</h2>' +
                                '<ul class="ptgrid wide" id="ptMissing">' + missing.map(card).join("") + '</ul>' : '') +
+        (owned.length ? stray : '') +
         jcChipsHtml({ id: "ptFilters", prefix: "ptF-", label: jcT("pt_filter"), current: filter,
                       items: FILTERS.map(function(f){ return { key: f, text: jcT("pt_f_" + f) }; }) }) +
         /* owned pets: the server's order from my home pin — their homes never reach the phone, so no button (NF-2) */
         (owned.length ? jcSearchHtml({ id: "ptSearch", placeholder: jcT("pt_search"), value: ptQ }) : '') +
         jcSortedHtml({ id: "ptSorted", fallback: "pt_sorted_name", noButton: true }) +
-        '<div id="ptListBox">' + restHtml() + '</div>' +
-        /* CC-7b/7c: stray cats are reported on the Cats page (nothing to report there while Cats is off) */
-        (jcModuleOn(cfg, "cats") ? '<div class="row"><a class="btn ghost" id="rpOpen" href="../cats/?report=1">' + esc(jcT("ca_rp_cta")) + '</a></div>' +
-          '<p class="help" id="rpCtaHelp">' + esc(jcT("pt_rp_cats_help")) + '</p>' : '');
+        '<div id="ptListBox">' + restHtml() + '</div>' + (owned.length ? '' : stray);
     }
     el("view").innerHTML = html + '<div ' + jcTabPanel("pttab-", tab, "ptBody") + '>' + body + '</div>';
     wireTabs();

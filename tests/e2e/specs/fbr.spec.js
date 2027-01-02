@@ -272,15 +272,15 @@ test("event request from the My Home drop-down (no kinds offered) is sent as Som
 // ---------- row 5: every entry point opens the same form with its reason picked, and sends that reason + page ----------
 const ENTRY = [
   { name: "Bookings: Missing a Court or Pitch? Request It", url: "bookings/", rpc: () => courtsBackend().rpc, tap: "#bkRequest",
-    label: "Missing a Court or Pitch? Request It", kind: "place_request", pg: "bookings" },
+    label: "Missing a Court or Pitch? Request It", kind: "place_request", pg: "bookings", above: "#bkCourts" },
   { name: "The Community → Info: Suggest Info", url: "community/?tab=info", rpc: () => communityBackend({ config: ALL_ON }).rpc, tap: "#cmSuggest",
-    label: "Suggest Info", kind: "info_suggest", pg: "community/info", go: async (page) => page.locator("#cmTab_info").click() },
+    label: "Suggest Info", kind: "info_suggest", pg: "community/info", above: "#cmInfo", go: async (page) => page.locator("#cmTab_info").click() },
   { name: "The Community → Info, nothing there yet: Suggest Info", url: "community/", rpc: () => communityBackend({ config: ALL_ON, pages: [] }).rpc,
     tap: "#cmSuggest", label: "Suggest Info", kind: "info_suggest", pg: "community/info",
     go: async (page) => { await page.locator("#cmTab_info").click(); await expect(page.locator("#cmInfoEmpty")).toBeVisible(); } },
   { name: "The Community → Info: Something out of date? Tell us", url: "community/", rpc: () => communityBackend({ config: ALL_ON }).rpc, tap: "#cmTellUs",
     label: "Tell us", kind: "info_suggest", pg: "community/info", go: async (page) => page.locator("#cmTab_info").click() },
-  { name: "Cats (a resident): Want to Help? Volunteer", url: "cats/", tap: "#caVolunteer", label: "Want to Help? Volunteer", kind: "cats_volunteer", pg: "cats",
+  { name: "Cats (a resident): Volunteer", url: "cats/", tap: "#caVolunteer", label: "Volunteer", kind: "cats_volunteer", pg: "cats",
     rpc: () => ({ jc_cat_places: () => ok({ areas: [], stations: [] }), jc_cats_public: () => ok({ cats: [] }), jc_stray_reports_mine: () => ok([]),
                   jc_cat_programme: () => raise("NOT_ADMIN"), jc_cat_register: () => raise("NOT_ADMIN") }) },
   { name: "Help → Bookings: Didn't Find Your Answer? Ask Us", url: "help/bookings/", tap: "#helpAsk", label: "Didn't Find Your Answer? Ask Us",
@@ -304,6 +304,10 @@ for (const e of ENTRY) {
     await page.goto(e.url);
     if (e.go) await e.go(page);
     await expect(page.locator(e.tap)).toHaveText(e.label);
+    if (e.above) {                                                                     // RQT: no scrolling past the list to find it
+      const [b, l] = [await page.locator(e.tap).boundingBox(), await page.locator(e.above).boundingBox()];
+      expect(b.y + b.height + 8, "above the list, with a gap").toBeLessThanOrEqual(l.y);
+    }
     await page.locator(e.tap).click();
     await expect(page.locator("dialog#fbWin")).toBeVisible();
     await expect(page.locator("#fbReason")).toHaveValue(e.kind);

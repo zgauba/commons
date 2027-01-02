@@ -35,6 +35,18 @@ Object.assign(JC_STRINGS.en, {
     ca_pw_pin_help: "Move the map until the pin sits on the place. Directions lead there.",
     ca_pw_rows_help: "A row is a name, a line, and up to two buttons (Call · Email · Directions · Link).\nUse rows for contacts and places.\nFor WhatsApp, choose Link and type https://wa.me/ and the number with its country code, digits only.",
     ca_pw_rich_help: "Write one step per line, then select them and use the buttons for bullets or numbers.\nThe preview shows how the page will look.",
+    /* HTD: the diagrams on the How To pages (cats/diagrams.js) */
+    ca_dg_h_records: "The records at a glance", ca_dg_h_log: "What should I log?", ca_dg_h_tnvr: "TNVR, step by step", ca_dg_h_merge: "Merging the same cat",
+    ca_dg_area: "A part of the community", ca_dg_station: "A feeding place, always in one area", ca_dg_cat: "Cat", ca_dg_usual: "Usually here",
+    ca_dg_log_it: "Something happens, so you log an entry", ca_dg_visit: "1 station, and the cats you recognised", ca_dg_one: "1 cat", ca_dg_vet: "1 cat or several",
+    ca_dg_joins: "It joins the history of each cat in it", ca_dg_page: "The page of Cat", ca_dg_now: "Now", ca_dg_now_is: "Status, sterilisation, microchip",
+    ca_dg_history_is: "Every entry, with its date",
+    ca_dg_if_fed: "You fed at a station", ca_dg_if_saw: "You saw a cat and weren't feeding", ca_dg_if_hit: "A car hit a cat, or nearly did",
+    ca_dg_if_vet: "A cat went to the vet", ca_dg_coord: "A coordinator logs it", ca_dg_if_res: "A resident without a Cats role saw a stray",
+    ca_dg_t_needed: "Not sterilised yet", ca_dg_t_booked: "The clinic has a date for it", ca_dg_t_captured: "Trapped, on its way",
+    ca_dg_t_clinic: "Neutered and vaccinated", ca_dg_t_returned: "Back where it lives",
+    ca_dg_other: "The other record", ca_dg_other_do: "Open this one and tap \"Merge\"", ca_dg_into: "Into the cat you keep", ca_dg_kept: "The cat you keep",
+    ca_dg_comes: "✓ Comes across", ca_dg_check: "! Check yourself",
     adm_log_cat_protocol_save: "Cats protocol saved",
     adm_log_cat_protocol_hide: "Cats protocol hidden"
 });
@@ -73,6 +85,17 @@ Object.assign(JC_STRINGS.ar, {
     ca_pw_pin_help: "حرّك الخريطة حتى يقع الدبوس على المكان. توصل الاتجاهات إليه.",
     ca_pw_rows_help: "الصف اسم وسطر وحتى زرّين (اتصال · بريد · اتجاهات · رابط).\nاستخدم الصفوف لجهات الاتصال والأماكن.\nلإضافة واتساب، اختر «رابط» واكتب \u2066https://wa.me/\u2069 ثم الرقم مع رمز الدولة، أرقاماً فقط.",
     ca_pw_rich_help: "اكتب كل خطوة في سطر، ثم حدّد الخطوات واستخدم زر النقاط أو الأرقام.\nتُظهر المعاينة شكل الصفحة.",
+    ca_dg_h_records: "السجلات في لمحة", ca_dg_h_log: "ماذا أسجّل؟", ca_dg_h_tnvr: "الإمساك والتعقيم والتطعيم والإعادة، خطوة بخطوة", ca_dg_h_merge: "دمج القطة نفسها",
+    ca_dg_area: "جزء من المجتمع", ca_dg_station: "مكان إطعام، ضمن منطقة واحدة دائماً", ca_dg_cat: "القطة", ca_dg_usual: "هنا عادةً",
+    ca_dg_log_it: "يحدث شيء، فتسجّل إدخالاً", ca_dg_visit: "نقطة واحدة، والقطط التي تعرفت عليها", ca_dg_one: "قطة واحدة", ca_dg_vet: "قطة واحدة أو عدة قطط",
+    ca_dg_joins: "يُضاف إلى سجل كل قطة فيه", ca_dg_page: "صفحة القطة", ca_dg_now: "الآن", ca_dg_now_is: "الحالة والتعقيم والشريحة",
+    ca_dg_history_is: "كل إدخال مع تاريخه",
+    ca_dg_if_fed: "أطعمت القطط عند نقطة", ca_dg_if_saw: "رأيت قطة ولم تكن تُطعم", ca_dg_if_hit: "صدمت سيارة قطة أو كادت",
+    ca_dg_if_vet: "ذهبت قطة إلى الطبيب البيطري", ca_dg_coord: "يسجّلها منسّق", ca_dg_if_res: "رأى أحد السكان، وليس له دور في القطط، قطة ضالّة",
+    ca_dg_t_needed: "لم تُعقّم بعد", ca_dg_t_booked: "لها موعد في العيادة", ca_dg_t_captured: "أُمسك بها وهي في الطريق",
+    ca_dg_t_clinic: "تُعقّم وتُطعّم", ca_dg_t_returned: "عادت إلى مكان عيشها",
+    ca_dg_other: "السجل الآخر", ca_dg_other_do: "افتحه واضغط «دمج»", ca_dg_into: "إلى القطة التي ستُبقيها", ca_dg_kept: "القطة التي ستُبقيها",
+    ca_dg_comes: "✓ ينتقل معها", ca_dg_check: "! راجعها بنفسك",
     adm_log_cat_protocol_save: "حُفظت صفحة إرشادات للقطط",
     adm_log_cat_protocol_hide: "أُخفيت صفحة إرشادات للقطط"
 });
