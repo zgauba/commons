@@ -25,6 +25,12 @@ buttons in `button-labels.js`. Test list only, the app is unchanged.
 Community Cats for a resident at 390 and 320 px, EN and AR: the two buttons side by side, labels on one line, nothing touching.
 Events at 390 px, EN and AR: the button above the first event.
 
+## Diagrams on the How To pages (HTD)
+
+Four diagrams, drawn from a `[[diagram:name]]` line in a page's text. Looked at: all four, 390 and 320 px, EN and AR, dark and light.
+Found in the pictures and fixed: the log types touched the edge of their box. `diagrams.spec.js` now checks that words keep clear of it.
+Affected specs (Cats, The Community, Events, theme, a11y, buttons): 914 passed, and the two label checks above, since fixed.
+
 ## Supabase Auth limits
 
 `docs/architecture.md` records the three limits Zeeshan raised on 2027-01-02.
