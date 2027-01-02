@@ -172,7 +172,7 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "Open Bookings to see every place with its hours and where it is.",
             "The list shows the places nearest your home first.",
-            ["A court or pitch missing? Tap {{fbr_bk_request}} under the list.", [
+            ["A court or pitch missing? Tap {{fbr_bk_request}} on the {{bk_tab_list}} tab.", [
               "It goes to this community's Bookings admins and to the person who runs Commons.",
               "Choose whether they may contact you: by your account email, on WhatsApp or both. No is picked unless you change it." ]] ]] ] },
         { id: "list-map", h: "List and Map", b: [
@@ -234,7 +234,7 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "افتح الحجوزات لترى كل مكان مع ساعات عمله وموقعه.",
             "تعرض القائمة الأماكن الأقرب إلى منزلك أولاً.",
-            ["ملعب أو ساحة غير موجودة؟ اضغط {{fbr_bk_request}} تحت القائمة.", [
+            ["ملعب أو ساحة غير موجودة؟ اضغط {{fbr_bk_request}} في تبويب {{bk_tab_list}}.", [
               "يصل الطلب إلى مشرفي الحجوزات في مجتمعك وإلى من يدير كومنز.",
               "اختر هل يمكنهم التواصل معك: ببريد حسابك أو عبر واتساب أو بكليهما. يبقى الاختيار «لا» ما لم تغيّره." ]] ]] ] },
         { id: "list-map", h: "القائمة والخريطة", b: [
@@ -340,7 +340,7 @@ Object.assign(JC_HELP.text, {
         { id: "stray-cats", h: "Stray cats", b: [
           ["ul", [
             "The Cats coordinators look after them.",
-            "While the Cats section is on, {{ca_rp_cta}} at the bottom of Pets takes you there.",
+            "While the Cats section is on, {{ca_rp_cta}} in Pets takes you there.",
             "See also: [[cats]]." ]] ] },
         { id: "organizers", h: "For organizers", b: [
           "Pets admins look after the homes' pets:",
@@ -401,7 +401,7 @@ Object.assign(JC_HELP.text, {
         { id: "stray-cats", h: "القطط الضالة", b: [
           ["ul", [
             "ينظر منسّقو القطط في أمر القطط الضالة.",
-            "ما دام قسم القطط مفعّلاً، فإن {{ca_rp_cta}} في أسفل الحيوانات الأليفة يأخذك إليه.",
+            "ما دام قسم القطط مفعّلاً، فإن {{ca_rp_cta}} في الحيوانات الأليفة يأخذك إليه.",
             "انظر أيضاً: [[cats]]." ]] ] },
         { id: "organizers", h: "للمنظّمين", b: [
           "يعتني مشرفو الحيوانات بحيوانات المنازل:",
@@ -441,7 +441,7 @@ Object.assign(JC_HELP.text, {
         { id: "protocols", h: "{{ca_tab_protocols}}", b: [
           "Pages the Cats coordinators write about what to do.",
           ["ul", [
-            "Open the {{ca_tab_protocols}} tab and tap a page.",
+            "Open the {{ca_tab_protocols}} tab and tap a page. The first one is also a button at the top of the {{ca_tab_cats}} tab.",
             ["When you report a stray, tap {{ca_pr_open}} at the top of the form.", [
               "{{ca_pr_back_form}} takes you back to it.",
               "The link shows once there is a page you can read." ]],
@@ -518,7 +518,7 @@ Object.assign(JC_HELP.text, {
         { id: "protocols", h: "{{ca_tab_protocols}}", b: [
           "صفحات يكتبها منسّقو القطط عمّا ينبغي فعله.",
           ["ul", [
-            "افتح تبويب {{ca_tab_protocols}} واضغط صفحة.",
+            "افتح تبويب {{ca_tab_protocols}} واضغط صفحة. والصفحة الأولى هي أيضاً زر في أعلى تبويب {{ca_tab_cats}}.",
             ["عند الإبلاغ عن قطة ضالّة، اضغط {{ca_pr_open}} في أعلى النموذج.", [
               "يعيدك {{ca_pr_back_form}} إليه.",
               "يظهر الرابط عندما تكون هناك صفحة يمكنك قراءتها." ]],

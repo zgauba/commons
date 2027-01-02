@@ -92,14 +92,14 @@ for (const lang of ["en", "ar"]) {
       expect(lang === "ar" ? ico.x > chev.x : ico.x < chev.x).toBe(true);
       expect(await r.locator("svg.chev").evaluate((n) => getComputedStyle(n).transform)).toBe(lang === "ar" ? "matrix(-1, 0, 0, 1, 0, 0)" : "none");
     }
-    // ---- row 2: Request an Event, a real button right under the events ----
+    // ---- row 2: Request an Event, a real button right above the events (RQT) ----
     const req = page.locator("#evRequest");
     await expect(page.getByRole("button", { name: t(lang, "fbr_reason_event_request"), exact: true })).toHaveCount(1);
     await expect(req).toHaveClass(/\bbtn\b.*\bghost\b/);
-    const rb = await box(req), lastLive = await box(page.locator(".evlist").first().locator("li").last());
+    const rb = await box(req), firstLive = await box(page.locator(".evlist").first().locator("li").first());
     expect(rb.height).toBeGreaterThanOrEqual(44);
-    expect(rb.y).toBeGreaterThan(lastLive.y + lastLive.height);
-    expect(rb.y - (lastLive.y + lastLive.height)).toBeLessThan(48);
+    expect(firstLive.y - (rb.y + rb.height)).toBeGreaterThanOrEqual(8);
+    expect(firstLive.y - (rb.y + rb.height)).toBeLessThan(48);
     expect(rb.y + rb.height).toBeLessThanOrEqual((await box(head)).y);
   });
 
@@ -167,11 +167,16 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#fbTopic")).toHaveValue("other");
     // typed text survives closing, switching the language and reopening on the same page
     await page.locator("#fbBody").fill("Street food night");
-    // the window is modal: a tap where the language button is leaves the language as it was
-    const lb = await box(page.locator("#langBtn"));
-    await page.mouse.click(lb.x + lb.width / 2, lb.y + lb.height / 2);
+    // the window is modal: a tap where the language button is leaves the language as it was. Where the window doesn't cover
+    // that point, the tap is one beside the window, which closes it (jcSheet); the text is kept either way
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const lb = await box(page.locator("#langBtn")), wb = await box(win), x = lb.x + lb.width / 2, y = lb.y + lb.height / 2;
+    expect(y, "the language button is on the screen").toBeGreaterThan(0);
+    const covered = x >= wb.x && x <= wb.x + wb.width && y >= wb.y && y <= wb.y + wb.height;
+    await page.mouse.click(x, y);
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
-    await expect(win).toBeVisible();                                                   // the window covers it: still open, text kept
+    if (!covered) { await expect(win).toBeHidden(); await req.click(); }
+    await expect(win).toBeVisible();
     await expect(page.locator("#fbBody")).toHaveValue("Street food night");
     await page.locator("#fbWinClose").click();
     await expect(win).toBeHidden();

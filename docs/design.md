@@ -259,6 +259,9 @@ Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills ·
 | Use / Don't | Every page that checks who is signed in: draw nothing in `#view` before the check answers. A section's own read keeps its own "One moment…" and retry. `blk-wait.spec.js` fails when a new page isn't in its list |
 | Reference | `docs/qa/blk/` |
 
+### A section's ask button (RQT, 2027-01-02)
+"Request an Event", "Missing a Court or Pitch? Request It", "Report a Stray Cat", "Volunteer", "Suggest Info" (and Marketplace's Post): **above the list** when something is listed, so nobody has to scroll to find it; **under the empty line** that names it when nothing is. `btn ghost`, never twice on a screen. Two asks share one `.row`, side by side, never two full-width buttons on top of each other (Zeeshan 2027-01-02); the row puts them one under the other only where they don't fit. Community Cats: the page residents need first ("Found an injured cat?", `#caProFirst`, filled) has its own line above the row, because its name comes from the coordinators and can be long. On Pets it comes after the missing pets, which stay first. The cat team's own Cats tab keeps Report a Stray Cat at the foot (Add a Cat is at the top there).
+
 ### Explainer box
 | | |
 |---|---|
@@ -268,7 +271,7 @@ Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills ·
 | Variants / states | Read-only (home) · `.tap` (each row opens something: Events → the request window with that kind picked) · a row's optional `chipHtml` (a label after its text): on the home a section that is off keeps its row, `li.off` with its tile's Coming Soon badge (`.chip.soon`) and dimming (HCR-08) |
 | Accessibility | A tappable row is one `button`, ≥ 44 px, its name is its text; the chevron is `aria-hidden` and mirrors in Arabic; the heading above is `h2.group` |
 | Use / Don't | A short list of "what this is" rows, name and one line side by side (mockup B). Not for settings that open their own screen (Settings rows: name above its line) |
-| Foldable (Events, RB3-c, KOP) | While an event is planned the box sits under Request an Event behind a **Tap-to-open line** that starts open on every visit (Zeeshan 2026-12-29); with nothing planned it is open under its `h2.group`, above the button |
+| Foldable (Events, RB3-c, KOP) | While an event is planned the box sits under the events (Request an Event is above them, RQT) behind a **Tap-to-open line** that starts open on every visit (Zeeshan 2026-12-29); with nothing planned it is open under its `h2.group`, above the button |
 | Reference | `docs/qa/rb3-b/` (home), `docs/qa/rb3-c/` (Events) |
 
 ### Install steps (Add to Home Screen)

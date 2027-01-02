@@ -340,12 +340,14 @@ var VIEWS = {
     var pinned = courts.filter(hasPos), body;
     if (tab === "map") body = mapHtml(pinned);
     else if (tab === "mine") body = '<div id="bkMineBox">' + mineHtml() + '</div>' + (hasHome() ? '<section id="bkPastBox" aria-live="polite">' + pastHtml() + '</section>' : '');
-    else body = (hasHome() ? '' : jcNoHomeHtml("bkNoHome", "bk_no_home")) +
-                (courts.length ? jcSortChoiceHtml({ id: "bkSorted", fallback: "sort_name" }) +
+    else {
+      /* FBR: a place that isn't listed goes to this community's Bookings admins. RQT: above the list; with nothing listed, under the line that names it */
+      var ask = '<div class="row"><button class="btn ghost" type="button" id="bkRequest">' + esc(jcT("fbr_bk_request")) + '</button></div>';
+      body = (hasHome() ? '' : jcNoHomeHtml("bkNoHome", "bk_no_home")) +
+                (courts.length ? ask + jcSortChoiceHtml({ id: "bkSorted", fallback: "sort_name" }) +
                                  '<ul class="bklist" id="bkCourts">' + sortedCourts().map(courtCard).join("") + '</ul>'
-                               : jcEmptyHtml("bkCourts", "frm_bk_places", { b: "fbr_bk_request" })) +   /* FRM-a: names the request button below */
-                /* FBR: a place that isn't listed goes to this community's Bookings admins */
-                '<div class="row"><button class="btn ghost" type="button" id="bkRequest">' + esc(jcT("fbr_bk_request")) + '</button></div>';
+                               : jcEmptyHtml("bkCourts", "frm_bk_places", { b: "fbr_bk_request" }) + ask);   /* FRM-a */
+    }
     el("view").innerHTML = html + '<div ' + jcTabPanel("bktab-", tab, "bkBody") + '>' + body + '</div>';
     wireTabs();
     if (tab === "map") drawMap(pinned);

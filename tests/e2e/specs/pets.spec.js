@@ -136,6 +136,8 @@ test("CC-7c: the Pets tab's 'Report a stray cat' line goes to the Cats page's fo
   await expect(page.locator("#rpOpen")).toHaveText("Report a Stray Cat");
   await expect(page.locator("#rpOpen")).toHaveAttribute("href", "../cats/?report=1");
   await expect(page.locator("#rpCtaHelp")).toHaveText("Stray cat reports go to the Cats coordinators, on the Cats page.");
+  const [ask, list] = [await page.locator("#rpOpen").boundingBox(), await page.locator("#ptList").boundingBox()];
+  expect(ask.y + ask.height, "RQT: above the pets").toBeLessThan(list.y);
   await page.locator("#pttab-mine").click();
   await expect(page.locator("#rpOpen")).toHaveCount(0);                          // the Pets tab only
   await page.locator("#pttab-pets").click();

@@ -62,7 +62,7 @@ Object.assign(JC_STRINGS.en, {
     /* entry points */
     fbr_bk_request: "Missing a Court or Pitch? Request It",
     fbr_cm_suggest: "Suggest Info",
-    fbr_ca_volunteer: "Want to Help? Volunteer",
+    fbr_ca_volunteer: "Volunteer",
     fbr_ca_volunteer_help: "Feed, check stations or help with trapping: tell the coordinators when you're free.",
     fbr_ca_requests: "Volunteer requests are in Organizer Tools → Community → Requests.",
     fbr_help_ask: "Didn't Find Your Answer? Ask Us",
@@ -140,7 +140,7 @@ Object.assign(JC_STRINGS.ar, {
     fbr_window_title: "أفكار وملاحظات",
     fbr_bk_request: "ملعب أو ساحة غير موجودة؟ اطلبها",
     fbr_cm_suggest: "اقترح معلومة",
-    fbr_ca_volunteer: "تودّ المساعدة؟ تطوّع",
+    fbr_ca_volunteer: "تطوّع",
     fbr_ca_volunteer_help: "الإطعام أو تفقّد المحطات أو المساعدة في الإمساك بالقطط: أخبر المنسّقين متى تكون متاحاً.",
     fbr_ca_requests: "طلبات التطوع في أدوات المنظمين ← المجتمع ← الطلبات.",
     fbr_help_ask: "لم تجد إجابتك؟ اسألنا",

@@ -681,11 +681,11 @@ function infoHtml(){
   var foot = '<p class="help" id="cmInfoFoot">' + esc(jcT("cm_info_foot")) + ' <a href="../home/#feedback" id="cmTellUs">' + esc(jcT("cm_tell_us")) + '</a></p>';
   if (pagesErr) return (borrow ? '<ul class="setrows" id="cmInfo">' + borrow + '</ul>' : '') + errHtml("cmInfoErr", pagesErr) + foot;
   if (!pages) return '<p class="help">' + esc(jcT("working")) + '</p>';
-  return (borrow || pages.length ? '<ul class="setrows" id="cmInfo">' + borrow + jcInfoRowsHtml(pages) + '</ul>' : '') +
-    (pages.length ? '' : jcEmptyHtml("cmInfoEmpty", "frm_cm_info", { b: "fbr_cm_suggest" })) +   /* FRM-a: names Suggest Info below */
-    suggestHtml() + foot;
+  return (pages.length ? suggestHtml() : '') +                                     /* RQT: above the pages */
+    (borrow || pages.length ? '<ul class="setrows" id="cmInfo">' + borrow + jcInfoRowsHtml(pages) + '</ul>' : '') +
+    (pages.length ? '' : jcEmptyHtml("cmInfoEmpty", "frm_cm_info", { b: "fbr_cm_suggest" }) + suggestHtml()) + foot;   /* FRM-a: names Suggest Info below */
 }
-/* FBR: "Suggest Info" (under the pages, and under "Nothing here yet") and the "Tell us" line open the feedback window
+/* FBR: "Suggest Info" (above the pages, and under "Nothing here yet") and the "Tell us" line open the feedback window
    with Suggest Info picked; it reaches this community's admins. The link's href stays as the way in without scripts. */
 function suggestHtml(){ return '<div class="row"><button class="btn ghost" type="button" id="cmSuggest">' + esc(jcT("fbr_cm_suggest")) + '</button></div>'; }
 function suggestOpen(e){ if (e) e.preventDefault(); jcFeedbackOpen({ reason: "info_suggest", page: "community/info", cfg: cfg }); }

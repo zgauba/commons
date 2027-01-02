@@ -73,6 +73,7 @@ function member(scopes, cfg) {
     jc_cat_places: () => ok(PLACES),
     jc_cat_programme: () => (inProg ? ok(progFor(scopes.includes("cats") || scopes.includes("community"))) : raise("NOT_ADMIN")),
     jc_cats_public: () => ok(PUB),
+    jc_cat_protocols_public: () => ok([]), jc_cat_protocols_programme: () => (inProg ? ok([]) : raise("NOT_ADMIN")),   // RQT: asked by the Cats tab
     jc_cat_register: () => (inProg ? ok(regFor(scopes.includes("cats") || scopes.includes("community"))) : raise("NOT_ADMIN")),
     jc_stray_reports_mine: () => ok([]),                                    // CC-7b: My reports at the foot of the Cats tab
     jc_cat_reports_list: (a) => (scopes.includes("cats") || scopes.includes("community")
@@ -123,7 +124,18 @@ test("Cats on, a resident: the page, the bar button, the page hit; no role line;
   await expect(page.locator('#tabbar [data-tab="cats"]')).toHaveText("Cats");
   expect(calls.filter((c) => c.name === "jc_hit_v2").map((c) => c.args.p_page)).toContain("cats");
   await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/cats\/$/);   // HLF: a link, no sheet
-  expect(asked()).toEqual([]);                                            // CC-8c: the pages are asked for by the tab, not by Cats
+  // RQT: the first page residents can read is a button at the top of Cats, above Report a Stray Cat; Back returns to Cats
+  await page.locator("#caTab_cats").click();
+  const first = page.locator("#caProFirst");
+  await expect(first).toHaveText(PROTOCOLS[0].title_en);
+  const [fb, rb] = [await first.boundingBox(), await page.locator("#rpOpen").boundingBox()];
+  expect(rb.y - (fb.y + fb.height), "a gap between the two buttons").toBeGreaterThanOrEqual(8);
+  await first.click();
+  await expect(page.locator("h1")).toHaveText(PROTOCOLS[0].title_en);
+  await expect(page.locator("#jcBackBtn")).toHaveAttribute("aria-label", "Back to Cats");
+  await page.locator("#jcBackBtn").click();
+  await expect(page.locator("#caTab_cats")).toHaveAttribute("aria-selected", "true");
+  await expect(first).toBeVisible();
   await page.locator("#caTab_protocols").click();
   await expect(page.locator("#caPro .setrow")).toHaveCount(2);
   await page.locator("#caTab_cats").click();
@@ -146,6 +158,7 @@ for (const [scope, line] of [["cats_vol", "You're a volunteer for this programme
     const coord = scope === "cats";
     await expect(page.locator("#view [role=tab]")).toHaveText(["Cats", "Activity", "Reports", "Map", "Protocols"].concat(coord ? ["Areas"] : []));
     await page.setViewportSize({ width: 320, height: 640 });
+    await expect(page.locator("#caProFirst")).toHaveText(PROTOCOLS[0].title_en);   // RQT: the team sees the residents' button too
     await page.locator("#caTab_protocols").click();
     await expect(page.locator("#caPro .setrow")).toHaveCount(coord ? 4 : 3);
     const row = (n) => page.locator(`[data-page="${pid(n)}"] .chip`);
@@ -168,6 +181,20 @@ for (const [scope, line] of [["cats_vol", "You're a volunteer for this programme
     expect(calls.slice(from).filter((c) => /protocol/.test(c.name)).map((c) => c.name)).toEqual(["jc_cat_protocols_programme", "jc_cat_protocols_public"]);
   });
 }
+// RQT: the order in Edit Pages picks the button's page, but never one residents can't read
+test("the button at the top of Cats skips programme and hidden pages, and is gone when residents have none", async ({ page }) => {
+  const P = (n, o) => proPage(Object.assign({ id: pid(n), sort: n, audience: "everyone", title_en: "Page " + n }, o));
+  const pages = [P(1, { audience: "programme" }), P(2, { hidden: true }), P(3), P(4)];
+  const b = protocolsRpc(["cats"], { pages });
+  await stubBackend(page, { rpc: Object.assign(member(["cats"]), b.rpc) });
+  await signIn(page);
+  await page.goto("cats/");
+  await expect(page.locator("#caProFirst")).toHaveText("Page 3");
+  b.st.pages = b.st.pages.slice(0, 2);
+  await page.goto("cats/");
+  await expect(page.locator("#caTab_cats")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#caProFirst")).toHaveCount(0);
+});
 test("Protocols: a community admin has the coordinators' tabs, pages and Edit Pages", async ({ page }) => {
   await stubBackend(page, { rpc: Object.assign(member(["community"]), protocolsRpc(["community"]).rpc) });
   await signIn(page);
@@ -1015,14 +1042,16 @@ test("a resident sees the cats (resident view only), searches, opens a cat; neve
   await expect(tile.locator("img")).toHaveCount(0);
   await expect(tile.locator("svg")).toBeVisible();
   expect(await placeholder(tile), "couldn't be loaded").toBe("cats");
-  // the report button: straight after the list, as wide as it, its explanation under it, then the offer to volunteer
-  await expect(page.locator("#caPanel h2")).toHaveText(["Missing now", "Volunteer for Cats"]);
-  const [list, btn, why, vol] = await Promise.all(["#caCats", "#rpOpen", "#rpCtaHelp", "#caVolH"].map((s) => page.locator(s).boundingBox()));
-  expect(Math.abs(btn.width - list.width)).toBeLessThan(1);
-  expect(btn.y - (list.y + list.height)).toBeGreaterThanOrEqual(8);
-  expect(btn.y - (list.y + list.height)).toBeLessThan(20);
+  // RQT: above the cats, the report button, its explanation under it, and the offer to volunteer beside it (Zeeshan 2027-01-02)
+  await expect(page.locator("#caPanel h2")).toHaveText(["Missing now"]);
+  const [list, btn, why, vol, first] = await Promise.all(["#caCats", "#rpOpen", "#rpCtaHelp", "#caVolunteer", "#caMissingHead"].map((s) => page.locator(s).boundingBox()));
+  expect(Math.abs(btn.width - vol.width), "equal widths").toBeLessThan(1);
+  expect(Math.abs(btn.y - vol.y), "on one line").toBeLessThan(1);
+  expect(vol.x).toBeGreaterThanOrEqual(btn.x + btn.width + 8);
+  expect(Math.abs(vol.x + vol.width - (list.x + list.width)), "the two fill the list's width").toBeLessThan(1);
   expect(why.y).toBeGreaterThan(btn.y + btn.height);
-  expect(vol.y).toBeGreaterThan(why.y + why.height);
+  expect(first.y - (why.y + why.height)).toBeGreaterThanOrEqual(8);
+  await expect(page.locator("#rpOpen, #caVolunteer")).toHaveCount(2);
   await expect(page.locator("#rpCtaHelp")).toHaveText("Seen a cat that isn't in the list? Tell the Cats coordinators.");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/cats-resident-list.png", fullPage: true });
   await expect(page.locator(`[data-cat="${K2}"]`)).toContainText("C-002");             // no name: the Cat ID

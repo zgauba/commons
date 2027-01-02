@@ -33,6 +33,8 @@
 .caKeySi{width:12px; height:12px; box-sizing:border-box; border-radius:50%; border:2px solid var(--jc-pin-accent); background:var(--jc-pin-ink)}
 /* CC-8c: Protocols. A form's line keeps its space until there is a page to read */
 .caProOff{visibility:hidden}
+#caProAsk{margin-bottom:8px} #caProAsk:empty{display:none}
+#caProFirst{white-space:normal}   /* a page's name can be 60 characters */
 /* a page's name is read in an emergency: whole, on as many lines as it needs, its label after it */
 #caPro b{white-space:normal; overflow:visible; overflow-wrap:anywhere}
 #caVtSets:empty{margin-top:-12px}   /* CVP: nothing to say takes no room; still there, so a screen reader hears the first text */

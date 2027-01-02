@@ -132,7 +132,7 @@ body.evfit main{padding-bottom:0}
 /* the past card's "See the numbers" (UI review E7): the whole card is the link; this says where it goes */
 .evcard .evmore{display:block; color:var(--jc-accent); font-size:13px; font-weight:700; margin-top:4px}
 /* EVL, RB3-c: the Request an Event button; the kinds and past events, each folded under one line */
-.evreq{margin-top:10px}
+.evreq{margin:10px 0 14px}
 .evfold{margin-top:14px}
 .evfold + .evfold{margin-top:0; border-top:1px solid var(--jc-line)}
 .evfold .evlist{margin-top:6px}
